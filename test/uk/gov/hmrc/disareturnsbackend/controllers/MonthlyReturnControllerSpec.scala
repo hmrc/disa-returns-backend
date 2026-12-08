@@ -32,7 +32,7 @@ import uk.gov.hmrc.disareturnsbackend.controllers.actions.RequestAuthAndValidati
 import uk.gov.hmrc.disareturnsbackend.models.*
 import uk.gov.hmrc.disareturnsbackend.services.*
 import uk.gov.hmrc.disareturnsbackend.services.CreateMonthlyReturnResult.*
-import uk.gov.hmrc.disareturnsbackend.validators.ValidationHelper
+import uk.gov.hmrc.disareturnsbackend.validators.{RegexZReferenceValidator, ValidationHelper}
 
 import java.time.*
 import scala.concurrent.Future
@@ -62,7 +62,8 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach {
   private class FakeRequestAuthAndValidationAction(cc: ControllerComponents)
       extends RequestAuthAndValidationAction
       with Results {
-    private val clock = Clock.fixed(Instant.parse("2026-06-07T12:00:00Z"), ZoneOffset.UTC)
+    private val clock            = Clock.fixed(Instant.parse("2026-06-07T12:00:00Z"), ZoneOffset.UTC)
+    private val validationHelper = new ValidationHelper(new RegexZReferenceValidator)
 
     override def apply(
       zReference: String,
@@ -79,7 +80,7 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach {
           request: Request[A],
           block: ValidatedMonthlyReturnRequest[A] => Future[Result]
         ): Future[Result] =
-          ValidationHelper.validateParams(zReference, taxYear, month) match {
+          validationHelper.validateParams(zReference, taxYear, month) match {
             case Right((validZReference, validTaxYear, validMonth)) =>
               if (checkPeriod && !isPreviousMonthlyPeriod(validTaxYear, validMonth)) {
                 Future.successful(UnprocessableEntity)

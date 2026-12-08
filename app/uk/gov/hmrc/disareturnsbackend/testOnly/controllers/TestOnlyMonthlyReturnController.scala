@@ -23,7 +23,6 @@ import uk.gov.hmrc.disareturnsbackend.repositories.*
 import uk.gov.hmrc.disareturnsbackend.validators.ZReferenceValidator
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 
-import java.util.Locale
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
@@ -33,7 +32,8 @@ class TestOnlyMonthlyReturnController @Inject() (
   cc: ControllerComponents,
   monthlyReturnRepository: MonthlyReturnRepository,
   fileUploadWorkItems: MonthlyReturnFileUploadWorkItemRepository,
-  submissionWorkItems: MonthlyReturnSubmissionWorkItemRepository
+  submissionWorkItems: MonthlyReturnSubmissionWorkItemRepository,
+  zReferenceValidator: ZReferenceValidator
 )(implicit ec: ExecutionContext)
     extends BackendController(cc)
     with Logging {
@@ -78,14 +78,14 @@ class TestOnlyMonthlyReturnController @Inject() (
 
   private def withZReferences(cleanup: Seq[String] => Future[Result]): Action[JsValue] = Action.async(parse.json) {
     request =>
-      val normalized = (request.body \ "zReferences")
+      val normalised = (request.body \ "zReferences")
         .validate[Seq[String]]
         .asOpt
         .getOrElse(Seq.empty)
-        .map(_.trim.toUpperCase(Locale.ROOT))
+        .map(zReferenceValidator.normalise)
 
-      if (normalized.nonEmpty && normalized.forall(ZReferenceValidator.isValid)) {
-        cleanup(normalized.distinct)
+      if (normalised.nonEmpty && normalised.forall(_.isDefined)) {
+        cleanup(normalised.flatten.distinct)
       } else {
         Future.successful(BadRequest)
       }

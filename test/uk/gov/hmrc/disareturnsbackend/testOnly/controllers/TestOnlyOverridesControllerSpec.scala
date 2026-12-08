@@ -25,6 +25,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.disareturnsbackend.testOnly.connectors.TestOnlyReturnsSubmissionConnector
 import uk.gov.hmrc.disareturnsbackend.testOnly.models.*
+import uk.gov.hmrc.disareturnsbackend.validators.RegexZReferenceValidator
 
 import java.time.{Instant, LocalDate}
 import scala.concurrent.Future
@@ -32,7 +33,8 @@ import scala.concurrent.Future
 class TestOnlyOverridesControllerSpec extends SpecBase {
   private implicit lazy val materializer: Materializer = app.materializer
   private val connector                                = mock[TestOnlyReturnsSubmissionConnector]
-  private val controller                               = new TestOnlyOverridesController(stubControllerComponents(), connector)
+  private val controller                               =
+    new TestOnlyOverridesController(stubControllerComponents(), connector, new RegexZReferenceValidator)
   private val replacement                              = TestOverrideRequest(
     Some(ClockOverride(LocalDate.parse("2026-06-20"))),
     Some(
@@ -45,14 +47,17 @@ class TestOnlyOverridesControllerSpec extends SpecBase {
   private val response                                 = TestOverride(testZReference, replacement.clock, replacement.reportingWindow)
 
   "TestOnlyOverridesController" - {
-    "must get overrides for the normalized Z-reference" in {
-      when(connector.getOverrides(eqTo(testZReference))(any())).thenReturn(Future.successful(response))
+    Seq(testZReference, "Z800000").foreach { reference =>
+      s"must get overrides for the normalized Z-reference $reference" in {
+        val expected = response.copy(zReference = reference)
+        when(connector.getOverrides(eqTo(reference))(any())).thenReturn(Future.successful(expected))
 
-      val result = controller.get(lowercaseTestZReference)(FakeRequest())
+        val result = controller.get(reference.toLowerCase)(FakeRequest())
 
-      status(result) mustBe OK
-      contentAsJson(result) mustBe Json.toJson(response)
-      verify(connector).getOverrides(eqTo(testZReference))(any())
+        status(result) mustBe OK
+        contentAsJson(result) mustBe Json.toJson(expected)
+        verify(connector).getOverrides(eqTo(reference))(any())
+      }
     }
 
     "must forward a full replacement document" in {

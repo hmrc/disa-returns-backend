@@ -31,7 +31,8 @@ import scala.util.control.NonFatal
 
 class UpscanCallbackController @Inject() (
   cc: ControllerComponents,
-  upscanCallbackService: UpscanCallbackService
+  upscanCallbackService: UpscanCallbackService,
+  validationHelper: ValidationHelper
 )(implicit ec: ExecutionContext)
     extends BackendController(cc)
     with WithJsonBody
@@ -39,7 +40,7 @@ class UpscanCallbackController @Inject() (
 
   def monthlyReturnUpscanCallback(zReference: String, taxYear: String, month: String): Action[JsValue] =
     Action.async(parse.json) { implicit request =>
-      ValidationHelper.validateParams(zReference, taxYear, month) match {
+      validationHelper.validateParams(zReference, taxYear, month) match {
         case Right((validZReference, validTaxYear, validMonth)) =>
           withJsonBody[UpscanResult] { upscanResult =>
             logger.info(
