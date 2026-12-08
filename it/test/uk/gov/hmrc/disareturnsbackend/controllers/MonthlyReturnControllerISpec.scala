@@ -232,7 +232,7 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec {
 
     "return 422 Unprocessable Entity when submission reports that the declaration window is closed" in {
       postJson(monthlyPath, nilReturnFalseRequest)
-      stubReturnsSubmissionReportingWindow(open = false)
+      stubReturnsSubmissionReportingStatus(open = false)
 
       val result = postJson(declarationsPath, Json.obj())
 
