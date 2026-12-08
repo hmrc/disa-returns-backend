@@ -18,6 +18,7 @@ package uk.gov.hmrc.disareturnsbackend.converters
 
 import play.api.libs.json.Json
 import uk.gov.hmrc.disareturnsbackend.models.*
+import uk.gov.hmrc.disareturnsbackend.utils.{LisaNpsBonusAmount, NpsAmount}
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly.MonthlyFileUploadTemplate
 
 import java.io.*
@@ -45,11 +46,15 @@ class MonthlyReturnNdjsonWriterImpl @Inject() () extends MonthlyReturnNdjsonWrit
   }
 
   private def toSubmission(cells: Vector[String]): MonthlyReturnSubmission = {
-    val values                                   = MonthlyFileUploadTemplate.headers.zipAll(cells.map(v => Option(v).getOrElse("")), "", "").toMap
-    def value(header: String): String            = values.getOrElse(header, "").trim
-    def decimal(header: String): BigDecimal      = BigDecimal(value(header).stripPrefix("£"))
-    def optional(header: String): Option[String] = Option.when(value(header).nonEmpty)(value(header))
-    def date(header: String): LocalDate          = LocalDate.parse(value(header))
+    val values                                            = MonthlyFileUploadTemplate.headers.zipAll(cells.map(v => Option(v).getOrElse("")), "", "").toMap
+    def value(header: String): String                     = values.getOrElse(header, "").trim
+    def bigDecimal(header: String): BigDecimal            = BigDecimal(value(header).stripPrefix("£").replace(",", ""))
+    def npsAmount(header: String): NpsAmount              =
+      NpsAmount(header, bigDecimal(header)).fold(msg => throw new IllegalArgumentException(msg), identity)
+    def lisaNpsAmount(header: String): LisaNpsBonusAmount =
+      LisaNpsBonusAmount(header, bigDecimal(header)).fold(msg => throw new IllegalArgumentException(msg), identity)
+    def optional(header: String): Option[String]          = Option.when(value(header).nonEmpty)(value(header))
+    def date(header: String): LocalDate                   = LocalDate.parse(value(header))
 
     val isaType = MonthlyReturnIsaType.valueOf(if (value("ISA Type being reported") == "LISA") {
       "LIFETIME"
@@ -63,11 +68,11 @@ class MonthlyReturnNdjsonWriterImpl @Inject() () extends MonthlyReturnNdjsonWrit
       middleName = optional("Middle Name"),
       lastName = value("Surname"),
       dateOfBirth = date("Date of Birth"),
-      amountTransferredIn = decimal("Total current year subscriptions transferred in"),
-      amountTransferredOut = decimal("Total current year subscriptions transferred out"),
+      amountTransferredIn = npsAmount("Total current year subscriptions transferred in"),
+      amountTransferredOut = npsAmount("Total current year subscriptions transferred out"),
       dateOfLastSubscription = date("Date of last subscription event"),
-      totalCurrentYearSubscriptionsToDate = decimal("Total current year to date subscriptions"),
-      marketValueOfAccount = decimal("Market value of account"),
+      totalCurrentYearSubscriptionsToDate = npsAmount("Total current year to date subscriptions"),
+      marketValueOfAccount = bigDecimal("Market value of account"),
       isaType = isaType
     )
 
@@ -76,8 +81,8 @@ class MonthlyReturnNdjsonWriterImpl @Inject() () extends MonthlyReturnNdjsonWrit
         MonthlyReturnLifetimeClosure(
           common = common,
           dateOfFirstSubscription = date("Date of first subscription event"),
-          lisaQualifyingAddition = decimal("LISA qualifying addition"),
-          lisaBonusClaim = decimal("LISA bonus claim"),
+          lisaQualifyingAddition = lisaNpsAmount("LISA qualifying addition"),
+          lisaBonusClaim = lisaNpsAmount("LISA bonus claim"),
           closureDate = LocalDate.parse(closureDate),
           reasonForClosure = MonthlyReturnClosureReason.valueOf(value("LISA Reason for closure"))
         )
@@ -97,8 +102,8 @@ class MonthlyReturnNdjsonWriterImpl @Inject() () extends MonthlyReturnNdjsonWrit
         MonthlyReturnLifetimeSubscription(
           common = common,
           dateOfFirstSubscription = date("Date of first subscription event"),
-          lisaQualifyingAddition = decimal("LISA qualifying addition"),
-          lisaBonusClaim = decimal("LISA bonus claim")
+          lisaQualifyingAddition = lisaNpsAmount("LISA qualifying addition"),
+          lisaBonusClaim = lisaNpsAmount("LISA bonus claim")
         )
       case None                                                          =>
         MonthlyReturnStandardSubscription(common, flexibleIsa = value("Flexible ISA") == "Yes")
