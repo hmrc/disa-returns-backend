@@ -137,7 +137,12 @@ object MonthlyFileUploadErrorCodes {
     IsaClosureReasonInvalidCharacters         -> "IsaClosureReasonInvalidCharacters",
     LisaClosureReasonRequired                 -> "LisaClosureReasonRequired",
     LisaClosureReasonInvalid                  -> "LisaClosureReasonInvalid",
-    LisaClosureReasonInvalidCharacters        -> "LisaClosureReasonInvalidCharacters"
+    LisaClosureReasonInvalidCharacters        -> "LisaClosureReasonInvalidCharacters",
+    TransferOutOutOfRange                     -> "TransferOutOutOfRange",
+    TransferInOutOfRange                      -> "TransferInOutOfRange",
+    LisaBonusClaimOutOfRange                  -> "LisaBonusClaimOutOfRange",
+    CurrentYearTotalSubscriptionsOutOfRange   -> "CurrentYearTotalSubscriptionsOutOfRange",
+    LisaQualifyingAdditionOutOfRange          -> "LisaQualifyingAdditionOutOfRange"
   )
 
   def readableName(code: String): String =
