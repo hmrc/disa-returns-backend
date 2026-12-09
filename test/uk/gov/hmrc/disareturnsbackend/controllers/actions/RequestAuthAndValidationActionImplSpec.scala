@@ -35,6 +35,7 @@ import uk.gov.hmrc.disareturnsbackend.utils.Constants.{AGENT_ENROLMENT_KEY, DISA
 import uk.gov.hmrc.disareturnsbackend.config.AppConfig
 import uk.gov.hmrc.disareturnsbackend.connectors.DisaAccountConnector
 import uk.gov.hmrc.disareturnsbackend.utils.TimeSource
+import uk.gov.hmrc.disareturnsbackend.validators.{RegexZReferenceValidator, ValidationHelper}
 import uk.gov.hmrc.http.{BadGatewayException, GatewayTimeoutException, HeaderCarrier, UpstreamErrorResponse}
 
 import java.time.Instant
@@ -46,6 +47,8 @@ class RequestAuthAndValidationActionImplSpec extends SpecBase with BeforeAndAfte
   private val mockAuthConnector        = mock[AuthConnector]
   private val mockAppConfig            = mock[AppConfig]
   private val mockDisaAccountConnector = mock[DisaAccountConnector]
+  private val validator                = new RegexZReferenceValidator
+  private val validationHelper         = new ValidationHelper(validator)
   private val authAction               = authActionAt()
 
   private def authActionAt(now: String = "2026-06-07T12:00:00Z") =
@@ -57,7 +60,9 @@ class RequestAuthAndValidationActionImplSpec extends SpecBase with BeforeAndAfte
           Future.successful(Instant.parse(now))
       },
       mockAppConfig,
-      mockDisaAccountConnector
+      mockDisaAccountConnector,
+      validator,
+      validationHelper
     )
 
   override protected def beforeEach(): Unit = {
@@ -212,7 +217,9 @@ class RequestAuthAndValidationActionImplSpec extends SpecBase with BeforeAndAfte
         mockAuthConnector,
         timeSource,
         mockAppConfig,
-        mockDisaAccountConnector
+        mockDisaAccountConnector,
+        validator,
+        validationHelper
       )
 
       val result = action(testZReference, testTaxYear, testRouteMonth, checkPeriod = true)

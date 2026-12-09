@@ -30,19 +30,23 @@ import uk.gov.hmrc.disareturnsbackend.config.AppConfig
 import uk.gov.hmrc.disareturnsbackend.connectors.{DisaAccountConnector, ReturnsSubmissionConnector}
 import uk.gov.hmrc.disareturnsbackend.controllers.actions.RequestAuthAndValidationActionImpl
 import uk.gov.hmrc.disareturnsbackend.utils.TimeSource
+import uk.gov.hmrc.disareturnsbackend.validators.{RegexZReferenceValidator, ValidationHelper}
 
 import scala.concurrent.Future
 
 class ReportingWindowControllerSpec extends SpecBase {
   private val authConnector                  = mock[AuthConnector]
   private val returnsSubmissionConnector     = mock[ReturnsSubmissionConnector]
+  private val validator                      = new RegexZReferenceValidator
   private val requestAuthAndValidationAction =
     new RequestAuthAndValidationActionImpl(
       stubControllerComponents(),
       authConnector,
       mock[TimeSource],
       mock[AppConfig],
-      mock[DisaAccountConnector]
+      mock[DisaAccountConnector],
+      validator,
+      new ValidationHelper(validator)
     )
   private val controller                     = new ReportingWindowController(
     stubControllerComponents(),

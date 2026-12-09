@@ -25,7 +25,6 @@ import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
 
-import java.util.Locale
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
@@ -33,7 +32,8 @@ import scala.util.control.NonFatal
 @Singleton
 class TestOnlyOverridesController @Inject() (
   cc: ControllerComponents,
-  connector: TestOnlyReturnsSubmissionConnector
+  connector: TestOnlyReturnsSubmissionConnector,
+  zReferenceValidator: ZReferenceValidator
 )(implicit ec: ExecutionContext)
     extends BackendController(cc) {
 
@@ -59,14 +59,12 @@ class TestOnlyOverridesController @Inject() (
     }
   }
 
-  private def withZReference(zReference: String)(action: String => Future[Result]): Future[Result] = {
-    val normalized = zReference.trim.toUpperCase(Locale.ROOT)
-    if (ZReferenceValidator.isValid(normalized)) {
-      action(normalized)
-    } else {
-      Future.successful(BadRequest(Json.obj("message" -> "invalid zReference")))
-    }
-  }
+  private def withZReference(zReference: String)(action: String => Future[Result]): Future[Result] =
+    zReferenceValidator
+      .normalise(zReference)
+      .fold {
+        Future.successful[Result](BadRequest(Json.obj("message" -> "invalid zReference")))
+      }(action)
 
   private def asResult(response: Future[TestOverride]): Future[Result] =
     response.map(value => Ok(Json.toJson(value))).recover { case NonFatal(_) => ServiceUnavailable }
