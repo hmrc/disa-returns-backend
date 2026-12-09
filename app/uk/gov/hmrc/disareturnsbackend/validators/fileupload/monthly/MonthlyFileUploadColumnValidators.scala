@@ -56,15 +56,20 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected val lisaClosureReasons: Set[String] =
     isaClosureReasons ++ Set("TRANSFERRED_IN_FULL", "ALL_FUNDS_WITHDRAWN")
 
+  /** Describes one kind of money column: which characters/format are accepted and how the range is checked. */
   protected final case class MoneyRule(
     allowedCharacters: Regex,
     format: Regex,
     validateRange: BigDecimal => Either[String, ?]
   )
 
+  /** Non-negative amounts, range enforced by NpsAmount. */
   protected val nonNegativeMoney: MoneyRule =
     MoneyRule(moneyAllowedCharactersPattern, moneyPattern, NpsAmount("amount", _))
 
+  /** Amounts that may be negative (LISA bonus claim and LISA qualifying addition), range enforced by
+    * LisaNpsBonusAmount.
+    */
   protected val signedMoney: MoneyRule =
     MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, LisaNpsAmount("amount", _))
 
@@ -365,7 +370,6 @@ object LisaClosureReasonValidator
   }
 }
 
-// Unchanged: no range rule yet. See the notes on lisaQualifyingAddition / marketValueOfAccount.
 object LisaQualifyingAdditionValidator
     extends MonthlyFileUploadColumnValidator
     with MonthlyFileUploadColumnValidationSupport {
@@ -373,16 +377,14 @@ object LisaQualifyingAdditionValidator
   val requiredCode: String          = LisaQualifyingAdditionRequired
   val moneyFormatCode: String       = LisaQualifyingAdditionMoneyFormat
   val invalidCharactersCode: String = LisaQualifyingAdditionInvalidCharacters
+  val outOfRangeCode: String        = LisaQualifyingAdditionOutOfRange
 
   override def validate(row: FileUploadRow, context: MonthlyReturnFileUploadValidationContext): Seq[String] = {
     val isaType = value(row, IsaTypeValidator.header)
     val money   = value(row, header)
 
-    presentErrors(
-      Option.when(isaType == "LISA" && money.isEmpty)(requiredCode),
-      invalidCharacters(money, moneyAllowedCharactersPattern, invalidCharactersCode),
-      validMoneyWhenAllowedCharacters(money, moneyFormatCode)
-    )
+    presentErrors(Option.when(isaType == "LISA" && money.isEmpty)(requiredCode)) ++
+      moneyErrors(money, signedMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
