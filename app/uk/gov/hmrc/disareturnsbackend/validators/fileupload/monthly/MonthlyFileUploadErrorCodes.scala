@@ -74,11 +74,11 @@ object MonthlyFileUploadErrorCodes {
   val LisaClosureReasonRequired                 = "E190"
   val LisaClosureReasonInvalid                  = "E191"
   val LisaClosureReasonInvalidCharacters        = "E192"
-  val TransferOutOutOfRange                     = "E192"
-  val TransferInOutOfRange                      = "E193"
-  val LisaBonusClaimOutOfRange                  = "E194"
-  val CurrentYearTotalSubscriptionsOutOfRange   = "E195"
-  val LisaQualifyingAdditionOutOfRange          = "E196"
+  val TransferOutOutOfRange                     = "E193"
+  val TransferInOutOfRange                      = "E194"
+  val LisaBonusClaimOutOfRange                  = "E195"
+  val CurrentYearTotalSubscriptionsOutOfRange   = "E196"
+  val LisaQualifyingAdditionOutOfRange          = "E197"
 
   val readableNamesByCode: Map[String, String] = Map(
     InvalidRowColumnCount                     -> "InvalidRowColumnCount",

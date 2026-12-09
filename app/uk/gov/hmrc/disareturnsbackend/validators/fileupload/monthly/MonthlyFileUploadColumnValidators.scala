@@ -40,7 +40,7 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected val closureReasonAllowedCharactersPattern: Regex = raw"^[A-Z_]+$$".r
   protected val dateFormatter: DateTimeFormatter             = DateTimeFormatter.ISO_LOCAL_DATE
 
-  // Signed variants (used for amounts that may be negative, e.g. the LISA bonus claim)
+  // lisaBonusClaim and lisaQualifyingAddition can be negative
   protected val signedMoneyAllowedCharactersPattern: Regex = raw"^-?£?[0-9.]+$$".r
   protected val signedMoneyPattern: Regex                  = raw"^-?£?\d+(\.\d{2})$$".r
 
@@ -63,13 +63,10 @@ trait MonthlyFileUploadColumnValidationSupport {
     validateRange: BigDecimal => Either[String, ?]
   )
 
-  /** Non-negative amounts, range enforced by NpsAmount. */
   protected val nonNegativeMoney: MoneyRule =
     MoneyRule(moneyAllowedCharactersPattern, moneyPattern, NpsAmount("amount", _))
 
-  /** Amounts that may be negative (LISA bonus claim and LISA qualifying addition), range enforced by
-    * LisaNpsBonusAmount.
-    */
+  //Only lisaQualifyingAddition and lisaBonusClaim can have negative values
   protected val signedMoney: MoneyRule =
     MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, LisaNpsAmount("amount", _))
 
@@ -96,9 +93,6 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected def validMoneyWhenAllowedCharacters(value: String, code: String): Option[String] =
     invalidFormatWhenAllowedCharacters(value, moneyAllowedCharactersPattern, moneyPattern.matches(value), code)
 
-  /** Runs the three money checks in order: allowed characters, format, range. The range check only runs when the format
-    * is valid, so BigDecimal(...) cannot throw.
-    */
   protected def moneyErrors(
     value: String,
     rule: MoneyRule,
@@ -388,7 +382,6 @@ object LisaQualifyingAdditionValidator
   }
 }
 
-// Unchanged: no range rule yet.
 object MarketValueValidator extends MonthlyFileUploadColumnValidator with MonthlyFileUploadColumnValidationSupport {
   val header                        = "Market value of account"
   val requiredCode: String          = MarketValueRequired
