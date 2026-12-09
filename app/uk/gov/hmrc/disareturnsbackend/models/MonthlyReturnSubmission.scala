@@ -17,7 +17,6 @@
 package uk.gov.hmrc.disareturnsbackend.models
 
 import play.api.libs.json.*
-import uk.gov.hmrc.disareturnsbackend.utils.{LisaNpsAmount, NpsAmount}
 
 import java.time.LocalDate
 
@@ -36,10 +35,10 @@ final case class MonthlyReturnSubmissionCommon(
   middleName: Option[String],
   lastName: String,
   dateOfBirth: LocalDate,
-  amountTransferredIn: NpsAmount,
-  amountTransferredOut: NpsAmount,
+  amountTransferredIn: BigDecimal,
+  amountTransferredOut: BigDecimal,
   dateOfLastSubscription: LocalDate,
-  totalCurrentYearSubscriptionsToDate: NpsAmount,
+  totalCurrentYearSubscriptionsToDate: BigDecimal,
   marketValueOfAccount: BigDecimal,
   isaType: MonthlyReturnIsaType
 )
@@ -61,15 +60,15 @@ final case class MonthlyReturnStandardClosure(
 final case class MonthlyReturnLifetimeSubscription(
   common: MonthlyReturnSubmissionCommon,
   dateOfFirstSubscription: LocalDate,
-  lisaQualifyingAddition: LisaNpsAmount,
-  lisaBonusClaim: LisaNpsAmount
+  lisaQualifyingAddition: BigDecimal,
+  lisaBonusClaim: BigDecimal
 ) extends MonthlyReturnSubmission
 
 final case class MonthlyReturnLifetimeClosure(
   common: MonthlyReturnSubmissionCommon,
   dateOfFirstSubscription: LocalDate,
-  lisaQualifyingAddition: LisaNpsAmount,
-  lisaBonusClaim: LisaNpsAmount,
+  lisaQualifyingAddition: BigDecimal,
+  lisaBonusClaim: BigDecimal,
   closureDate: LocalDate,
   reasonForClosure: MonthlyReturnClosureReason
 ) extends MonthlyReturnSubmission

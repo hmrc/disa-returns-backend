@@ -16,7 +16,7 @@
 
 package uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly
 
-import uk.gov.hmrc.disareturnsbackend.utils.{LisaNpsAmount, NpsAmount}
+import scala.math.BigDecimal
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.FileUploadRow
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly.MonthlyFileUploadErrorCodes.*
 
@@ -56,18 +56,21 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected val lisaClosureReasons: Set[String] =
     isaClosureReasons ++ Set("TRANSFERRED_IN_FULL", "ALL_FUNDS_WITHDRAWN")
 
+  private val MaxAmount: BigDecimal = BigDecimal("99999999999999.98")
+
   protected final case class MoneyRule(
     allowedCharacters: Regex,
     format: Regex,
-    validateRange: BigDecimal => Either[String, ?]
+    min: BigDecimal,
+    max: BigDecimal
   )
 
   protected val nonNegativeMoney: MoneyRule =
-    MoneyRule(moneyAllowedCharactersPattern, moneyPattern, NpsAmount("amount", _))
+    MoneyRule(moneyAllowedCharactersPattern, moneyPattern, BigDecimal(0), MaxAmount)
 
   // Only lisaQualifyingAddition and lisaBonusClaim can have negative values
   protected val signedMoney: MoneyRule =
-    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, LisaNpsAmount("amount", _))
+    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, -MaxAmount, MaxAmount)
 
   protected def value(row: FileUploadRow, header: String): String =
     row.valuesByHeader.getOrElse(header, "").trim
@@ -102,12 +105,13 @@ trait MonthlyFileUploadColumnValidationSupport {
     presentErrors(
       invalidCharacters(value, rule.allowedCharacters, invalidCharactersCode),
       invalidFormatWhenAllowedCharacters(value, rule.allowedCharacters, rule.format.matches(value), formatCode),
-      Option.when(
-        value.nonEmpty &&
-          rule.format.matches(value) &&
-          rule.validateRange(BigDecimal(value.replace("£", ""))).isLeft
-      )(outOfRangeCode)
+      Option.when(value.nonEmpty && rule.format.matches(value) && isOutOfRange(value, rule))(outOfRangeCode)
     )
+
+  private def isOutOfRange(value: String, rule: MoneyRule): Boolean = {
+    val amount = BigDecimal(value.replace("£", ""))
+    amount < rule.min || amount > rule.max
+  }
 
   protected def parseIsoDate(value: String): Option[LocalDate] =
     Try(LocalDate.parse(value, dateFormatter)).toOption
