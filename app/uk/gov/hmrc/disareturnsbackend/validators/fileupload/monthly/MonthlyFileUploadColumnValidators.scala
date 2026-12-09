@@ -56,7 +56,6 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected val lisaClosureReasons: Set[String] =
     isaClosureReasons ++ Set("TRANSFERRED_IN_FULL", "ALL_FUNDS_WITHDRAWN")
 
-  /** Describes one kind of money column: which characters/format are accepted and how the range is checked. */
   protected final case class MoneyRule(
     allowedCharacters: Regex,
     format: Regex,
@@ -66,7 +65,7 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected val nonNegativeMoney: MoneyRule =
     MoneyRule(moneyAllowedCharactersPattern, moneyPattern, NpsAmount("amount", _))
 
-  //Only lisaQualifyingAddition and lisaBonusClaim can have negative values
+  // Only lisaQualifyingAddition and lisaBonusClaim can have negative values
   protected val signedMoney: MoneyRule =
     MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, LisaNpsAmount("amount", _))
 

@@ -23,8 +23,8 @@ import uk.gov.hmrc.disareturnsbackend.validators.fileupload.FileUploadRow
 class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
 
   private val context   = MonthlyReturnFileUploadValidationContext("2026-27", 5)
-  private val MaxAmount = "99999999999999.98"
-  private val OverMax   = "99999999999999.99"
+  private val maxAmount = "99999999999999.98"
+  private val overMax   = "99999999999999.99"
 
   "FileUpload column validators" - {
 
@@ -394,9 +394,9 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
     outOfRangeCode: String
   ): Unit = {
     validator.validate(row(header -> "0.00"), context) mustBe empty
-    validator.validate(row(header -> MaxAmount), context) mustBe empty
-    validator.validate(row(header -> s"£$MaxAmount"), context) mustBe empty
-    validator.validate(row(header -> OverMax), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> maxAmount), context) mustBe empty
+    validator.validate(row(header -> s"£$maxAmount"), context) mustBe empty
+    validator.validate(row(header -> overMax), context) mustBe Seq(outOfRangeCode)
     validator.validate(row(header -> "100000000000000.00"), context) mustBe Seq(outOfRangeCode)
     // Only Lisa is allowed to have negative values!
     validator.validate(row(header -> "-1.00"), context) mustBe Seq(invalidCharactersCode)
@@ -408,12 +408,12 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
     invalidCharactersCode: String,
     outOfRangeCode: String
   ): Unit = {
-    validator.validate(row(header -> MaxAmount), context) mustBe empty
-    validator.validate(row(header -> s"-$MaxAmount"), context) mustBe empty
+    validator.validate(row(header -> maxAmount), context) mustBe empty
+    validator.validate(row(header -> s"-$maxAmount"), context) mustBe empty
     validator.validate(row(header -> "-10.00"), context) mustBe empty
     validator.validate(row(header -> "-£10.00"), context) mustBe empty
-    validator.validate(row(header -> OverMax), context) mustBe Seq(outOfRangeCode)
-    validator.validate(row(header -> s"-$OverMax"), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> overMax), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> s"-$overMax"), context) mustBe Seq(outOfRangeCode)
     validator.validate(row(header -> "--10.00"), context) mustBe Seq(invalidCharactersCode)
     validator.validate(row(header -> "£-10.00"), context) mustBe Seq(invalidCharactersCode)
   }
