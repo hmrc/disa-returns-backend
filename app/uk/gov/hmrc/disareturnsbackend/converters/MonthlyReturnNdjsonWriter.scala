@@ -18,7 +18,7 @@ package uk.gov.hmrc.disareturnsbackend.converters
 
 import play.api.libs.json.Json
 import uk.gov.hmrc.disareturnsbackend.models.*
-import uk.gov.hmrc.disareturnsbackend.utils.{LisaNpsBonusAmount, NpsAmount}
+import uk.gov.hmrc.disareturnsbackend.utils.{LisaNpsAmount, NpsAmount}
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly.MonthlyFileUploadTemplate
 
 import java.io.*
@@ -46,15 +46,15 @@ class MonthlyReturnNdjsonWriterImpl @Inject() () extends MonthlyReturnNdjsonWrit
   }
 
   private def toSubmission(cells: Vector[String]): MonthlyReturnSubmission = {
-    val values                                            = MonthlyFileUploadTemplate.headers.zipAll(cells.map(v => Option(v).getOrElse("")), "", "").toMap
-    def value(header: String): String                     = values.getOrElse(header, "").trim
-    def bigDecimal(header: String): BigDecimal            = BigDecimal(value(header).stripPrefix("£").replace(",", ""))
-    def npsAmount(header: String): NpsAmount              =
+    val values                                       = MonthlyFileUploadTemplate.headers.zipAll(cells.map(v => Option(v).getOrElse("")), "", "").toMap
+    def value(header: String): String                = values.getOrElse(header, "").trim
+    def bigDecimal(header: String): BigDecimal       = BigDecimal(value(header).stripPrefix("£").replace(",", ""))
+    def npsAmount(header: String): NpsAmount         =
       NpsAmount(header, bigDecimal(header)).fold(msg => throw new IllegalArgumentException(msg), identity)
-    def lisaNpsAmount(header: String): LisaNpsBonusAmount =
-      LisaNpsBonusAmount(header, bigDecimal(header)).fold(msg => throw new IllegalArgumentException(msg), identity)
-    def optional(header: String): Option[String]          = Option.when(value(header).nonEmpty)(value(header))
-    def date(header: String): LocalDate                   = LocalDate.parse(value(header))
+    def lisaNpsAmount(header: String): LisaNpsAmount =
+      LisaNpsAmount(header, bigDecimal(header)).fold(msg => throw new IllegalArgumentException(msg), identity)
+    def optional(header: String): Option[String]     = Option.when(value(header).nonEmpty)(value(header))
+    def date(header: String): LocalDate              = LocalDate.parse(value(header))
 
     val isaType = MonthlyReturnIsaType.valueOf(if (value("ISA Type being reported") == "LISA") {
       "LIFETIME"

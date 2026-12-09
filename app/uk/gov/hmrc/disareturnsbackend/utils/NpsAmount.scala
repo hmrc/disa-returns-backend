@@ -32,13 +32,13 @@ object NpsAmount:
   given Writes[NpsAmount] = Writes(a => JsNumber(a))
   given Reads[NpsAmount]  = NpsAmountValidation.reads("amount", apply("amount", _))
 
-opaque type LisaNpsBonusAmount = BigDecimal
+opaque type LisaNpsAmount = BigDecimal
 
-object LisaNpsBonusAmount:
-  def apply(field: String, value: BigDecimal): Either[String, LisaNpsBonusAmount] =
+object LisaNpsAmount:
+  def apply(field: String, value: BigDecimal): Either[String, LisaNpsAmount] =
     NpsAmountValidation.validate(field, value, -MaxAmount, MaxAmount)
 
-  extension (a: LisaNpsBonusAmount) def value: BigDecimal = a
+  extension (a: LisaNpsAmount) def value: BigDecimal = a
 
-  given Writes[LisaNpsBonusAmount] = Writes(a => JsNumber(a))
-  given Reads[LisaNpsBonusAmount]  = NpsAmountValidation.reads("amount", apply("amount", _))
+  given Writes[LisaNpsAmount] = Writes(a => JsNumber(a))
+  given Reads[LisaNpsAmount]  = NpsAmountValidation.reads("amount", apply("amount", _))
