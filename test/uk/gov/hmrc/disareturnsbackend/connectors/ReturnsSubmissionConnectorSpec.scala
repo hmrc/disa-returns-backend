@@ -25,8 +25,11 @@ import play.api.Application
 import play.api.http.Status.*
 import play.api.libs.json.Json
 import uk.gov.hmrc.disareturnsbackend.connectors.ReturnsSubmissionConnector.*
+import uk.gov.hmrc.disareturnsbackend.models.ReportingStatus
 import uk.gov.hmrc.http.*
 import uk.gov.hmrc.http.test.WireMockSupport
+
+import java.time.Instant
 
 class ReturnsSubmissionConnectorSpec extends SpecBase with WireMockSupport with BeforeAndAfterEach {
 
@@ -48,13 +51,13 @@ class ReturnsSubmissionConnectorSpec extends SpecBase with WireMockSupport with 
   private val path                = s"/disa-returns-submission/monthly/$testZReference/$testTaxYear/$testMonth"
   private val declarationPath     = s"$path/declarations"
   private val submissionPath      = s"$path/submissions/$testUploadReference"
-  private val reportingWindowPath = s"/disa-returns-submission/reporting-window/status/$testZReference"
+  private val reportingStatusPath = s"/disa-returns-submission/monthly/$testZReference/reporting-status"
 
-  "ReturnsSubmissionConnector.isReportingWindowOpen" - {
+  "ReturnsSubmissionConnector.getReportingStatus" - {
 
-    "must return the reporting window status" in {
+    "must return the reporting status" in {
       stubFor(
-        get(urlEqualTo(reportingWindowPath))
+        get(urlEqualTo(reportingStatusPath))
           .willReturn(
             aResponse()
               .withStatus(OK)
@@ -62,28 +65,41 @@ class ReturnsSubmissionConnectorSpec extends SpecBase with WireMockSupport with 
               .withBody(
                 Json
                   .obj(
-                    "reportingWindowOpen"  -> true,
-                    "reportingWindowStart" -> "2026-06-06T00:00:00Z",
-                    "reportingWindowEnd"   -> "2026-06-19T23:59:59Z",
-                    "resolvedAt"           -> "2026-06-12T00:00:00Z"
+                    "reportingWindowOpen"   -> true,
+                    "reportingWindowStart"  -> "2026-06-06T00:00:00Z",
+                    "reportingWindowEnd"    -> "2026-06-19T23:59:59Z",
+                    "resolvedAt"            -> "2026-06-12T00:00:00Z",
+                    "taxYear"               -> testTaxYear,
+                    "month"                 -> testMonth,
+                    "obligationClosed"      -> false,
+                    "monthlyReturnDeclared" -> true
                   )
                   .toString()
               )
           )
       )
 
-      connector.isReportingWindowOpen(testZReference).futureValue mustBe true
+      connector.getReportingStatus(testZReference).futureValue mustBe ReportingStatus(
+        reportingWindowOpen = true,
+        reportingWindowStart = Instant.parse("2026-06-06T00:00:00Z"),
+        reportingWindowEnd = Instant.parse("2026-06-19T23:59:59Z"),
+        resolvedAt = Instant.parse("2026-06-12T00:00:00Z"),
+        taxYear = testTaxYear,
+        month = testMonth,
+        obligationClosed = false,
+        monthlyReturnDeclared = true
+      )
 
       verify(
-        getRequestedFor(urlEqualTo(reportingWindowPath))
+        getRequestedFor(urlEqualTo(reportingStatusPath))
           .withHeader("Authorization", equalTo(internalAuthToken))
       )
     }
 
     "must fail when submission returns an unexpected response" in {
-      stubFor(get(urlEqualTo(reportingWindowPath)).willReturn(aResponse().withStatus(BAD_REQUEST)))
+      stubFor(get(urlEqualTo(reportingStatusPath)).willReturn(aResponse().withStatus(BAD_REQUEST)))
 
-      connector.isReportingWindowOpen(testZReference).failed.futureValue mustBe a[UpstreamErrorResponse]
+      connector.getReportingStatus(testZReference).failed.futureValue mustBe a[UpstreamErrorResponse]
     }
   }
 
