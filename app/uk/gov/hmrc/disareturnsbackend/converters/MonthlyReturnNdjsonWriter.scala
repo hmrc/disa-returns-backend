@@ -49,7 +49,7 @@ class MonthlyReturnNdjsonWriterImpl @Inject() () extends MonthlyReturnNdjsonWrit
     def value(header: String): String            = values.getOrElse(header, "").trim
     def bigDecimal(header: String): BigDecimal   = BigDecimal(
       value(header).replace("£", "").replace(",", "")
-    ) // to prevent £-1 from failing
+    ) // to prevent -£1 from failing
     def optional(header: String): Option[String] = Option.when(value(header).nonEmpty)(value(header))
     def date(header: String): LocalDate          = LocalDate.parse(value(header))
 
