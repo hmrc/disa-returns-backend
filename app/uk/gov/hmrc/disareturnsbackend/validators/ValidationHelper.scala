@@ -17,24 +17,28 @@
 package uk.gov.hmrc.disareturnsbackend.validators
 
 import scala.Option.*
+import javax.inject.{Inject, Singleton}
 
-object ValidationHelper {
+@Singleton
+class ValidationHelper @Inject() (zReferenceValidator: ZReferenceValidator) {
 
   def validateParams(
     zReference: String,
     taxYear: String,
     month: String
   ): Either[String, (String, String, Int)] = {
-    val maybeMonth = MonthValidator.parse(month)
+    val maybeMonth      = MonthValidator.parse(month)
+    val maybeZReference =
+      Option(zReference).filter(ref => ref == ref.trim).flatMap(zReferenceValidator.normalise)
 
     val errors = Seq(
-      when(!ZReferenceValidator.isValid(zReference))("zReference"),
+      when(maybeZReference.isEmpty)("zReference"),
       when(!TaxYearValidator.isValid(taxYear))("taxYear"),
       when(maybeMonth.isEmpty)("month")
     ).flatten
 
     errors match {
-      case Nil           => Right((zReference.toUpperCase, taxYear, maybeMonth.get))
+      case Nil           => Right((maybeZReference.get, taxYear, maybeMonth.get))
       case invalidFields => Left(s"Invalid monthly return submission fields: [${invalidFields.mkString(", ")}]")
     }
   }

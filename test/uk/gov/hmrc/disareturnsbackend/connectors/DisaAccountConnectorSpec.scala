@@ -28,6 +28,7 @@ import play.api.http.HeaderNames.AUTHORIZATION
 import play.api.http.Status.*
 import play.api.libs.json.{JsNull, JsResultException, Json}
 import uk.gov.hmrc.disareturnsbackend.config.AppConfig
+import uk.gov.hmrc.disareturnsbackend.validators.RegexZReferenceValidator
 import uk.gov.hmrc.http.client.{HttpClientV2, RequestBuilder}
 import uk.gov.hmrc.http.{Authorization, HeaderCarrier, HttpResponse, StringContextOps, UpstreamErrorResponse}
 
@@ -57,7 +58,7 @@ class DisaAccountConnectorSpec
     when(mockHttpClient.get(eqTo(preferencesUrl))(eqTo(hc))).thenReturn(mockRequestBuilder)
     when(mockRequestBuilder.setHeader(AUTHORIZATION -> testBearerToken)).thenReturn(mockRequestBuilder)
 
-    val connector = new DisaAccountConnector(mockHttpClient, mockAppConfig)
+    val connector = new DisaAccountConnector(mockHttpClient, mockAppConfig, new RegexZReferenceValidator)
 
     def respond(status: Int, body: String): Unit =
       when(mockRequestBuilder.execute[HttpResponse](any(), any()))
@@ -65,7 +66,7 @@ class DisaAccountConnectorSpec
   }
 
   "DisaAccountConnector.getAgentZReference" - {
-    Seq(testZReference, lowercaseTestZReference).foreach { reference =>
+    Seq(testZReference, lowercaseTestZReference, "Z123456").foreach { reference =>
       s"must return valid reference $reference and explicitly forward the original user's bearer token" in new TestSetup {
         respond(OK, Json.obj("zReference" -> reference).toString())
 

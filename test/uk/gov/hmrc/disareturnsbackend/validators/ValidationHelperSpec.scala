@@ -19,19 +19,19 @@ package uk.gov.hmrc.disareturnsbackend.validators
 import base.SpecBase
 
 class ValidationHelperSpec extends SpecBase {
+  private val validator        = new RegexZReferenceValidator
+  private val validationHelper = new ValidationHelper(validator)
 
   "ZReferenceValidator.isValid" - {
 
-    "must return true for a valid upper or lower case zReference" in {
-      ZReferenceValidator.isValid(testZReference) mustBe true
-      ZReferenceValidator.isValid(lowercaseTestZReference) mustBe true
+    "must accept canonical references with four or six digits" in {
+      validator.isValid(testZReference) mustBe true
+      validator.isValid("Z123456") mustBe true
     }
 
-    "must return false for an invalid zReference" in {
-      ZReferenceValidator.isValid(invalidTestZReference) mustBe false
-      ZReferenceValidator.isValid("Z12345") mustBe false
-      ZReferenceValidator.isValid(null) mustBe false
-    }
+    "must return false for an invalid zReference" in
+      Seq(invalidTestZReference, lowercaseTestZReference, "Z12345", "Z1234567", "Z12345678", null)
+        .foreach(reference => validator.isValid(reference) mustBe false)
   }
 
   "TaxYearValidator.isValid" - {
@@ -66,12 +66,14 @@ class ValidationHelperSpec extends SpecBase {
   "ValidationHelper.validateParams" - {
 
     "must normalise valid path parameters" in {
-      ValidationHelper.validateParams(lowercaseTestZReference, testTaxYear, testRouteMonth) mustBe
+      validationHelper.validateParams(lowercaseTestZReference, testTaxYear, testRouteMonth) mustBe
         Right((testZReference, testTaxYear, testMonth))
+      validationHelper.validateParams("z123456", testTaxYear, testRouteMonth) mustBe
+        Right(("Z123456", testTaxYear, testMonth))
     }
 
     "must return all invalid field names" in {
-      ValidationHelper.validateParams(invalidTestZReference, invalidTestTaxYear, invalidTestMonth.toString) mustBe Left(
+      validationHelper.validateParams(invalidTestZReference, invalidTestTaxYear, invalidTestMonth.toString) mustBe Left(
         s"Invalid monthly return submission fields: [$zReferenceFieldName, $taxYearFieldName, $monthFieldName]"
       )
     }

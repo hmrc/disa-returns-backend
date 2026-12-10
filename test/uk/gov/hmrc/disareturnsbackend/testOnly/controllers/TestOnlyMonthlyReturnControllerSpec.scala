@@ -21,6 +21,7 @@ import org.mockito.Mockito.{verifyNoInteractions, when}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.disareturnsbackend.repositories.*
+import uk.gov.hmrc.disareturnsbackend.validators.RegexZReferenceValidator
 
 import scala.concurrent.Future
 
@@ -32,7 +33,13 @@ class TestOnlyMonthlyReturnControllerSpec extends SpecBase {
       val returns    = mock[MonthlyReturnRepository]
       val uploads    = mock[MonthlyReturnFileUploadWorkItemRepository]
       val transfers  = mock[MonthlyReturnSubmissionWorkItemRepository]
-      val controller = new TestOnlyMonthlyReturnController(stubControllerComponents(), returns, uploads, transfers)
+      val controller = new TestOnlyMonthlyReturnController(
+        stubControllerComponents(),
+        returns,
+        uploads,
+        transfers,
+        new RegexZReferenceValidator
+      )
 
       when(uploads.deleteAll()).thenReturn(Future.successful(1L))
       when(transfers.deleteAll()).thenReturn(Future.failed(new RuntimeException(testMongoDownMessage)))
