@@ -1,0 +1,25 @@
+meta {
+  name: 10-204-reset-clock
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{submissionBaseUrl}}{{submissionServicePath}}/test-only/overrides/delete
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "zReferences": ["{{outsidePeriodZReference}}"]
+  }
+}
+
+assert {
+  res.status: eq 204
+}

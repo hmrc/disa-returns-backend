@@ -15,9 +15,9 @@ assert {
 }
 
 script:pre-request {
-  const clockResponse = await bru.runRequest("TestOnly/Overrides/04-200-set-clock-inside-declaration-period");
-  if (clockResponse.status !== 200) {
-    throw new Error(`Expected clock setup to respond with 200, got ${clockResponse.status}`);
+  const clockResponse = await bru.runRequest("TestOnly/Overrides/04-204-set-clock-inside-declaration-period");
+  if (clockResponse.status !== 204) {
+    throw new Error(`Expected clock setup to respond with 204, got ${clockResponse.status}`);
   }
   
   const clearResponse = await bru.runRequest("TestOnly/MonthlyReturns/01-204-clear-monthly-returns");

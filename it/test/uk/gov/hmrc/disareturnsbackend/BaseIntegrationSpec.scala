@@ -122,14 +122,6 @@ trait BaseIntegrationSpec
           aResponse().withStatus(OK).withHeader("Content-Type", "application/json").withBody(response.toString())
         )
     )
-    stubFor(
-      put(urlEqualTo("/disa-returns-submission/test-only/overrides"))
-        .willReturn(aResponse().withStatus(NO_CONTENT))
-    )
-    stubFor(
-      post(urlEqualTo("/disa-returns-submission/test-only/overrides/delete"))
-        .willReturn(aResponse().withStatus(NO_CONTENT))
-    )
   }
 
   protected def stubReturnsSubmissionCreateMonthlyReturn(

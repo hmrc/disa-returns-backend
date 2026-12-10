@@ -16,7 +16,6 @@
 
 package uk.gov.hmrc.disareturnsbackend.testOnly.models
 
-import play.api.libs.functional.syntax.*
 import play.api.libs.json.*
 
 import java.time.{Instant, LocalDate}
@@ -24,13 +23,13 @@ import java.time.{Instant, LocalDate}
 final case class ClockOverride(date: LocalDate)
 
 object ClockOverride {
-  implicit val format: OFormat[ClockOverride] = Json.format[ClockOverride]
+  implicit val reads: Reads[ClockOverride] = Json.reads[ClockOverride]
 }
 
 final case class ReportingWindowOverride(startDate: Instant, endDate: Instant)
 
 object ReportingWindowOverride {
-  implicit val format: OFormat[ReportingWindowOverride] = Json.format[ReportingWindowOverride]
+  implicit val reads: Reads[ReportingWindowOverride] = Json.reads[ReportingWindowOverride]
 }
 
 final case class TestOverride(
@@ -40,44 +39,5 @@ final case class TestOverride(
 )
 
 object TestOverride {
-  private val reads: Reads[TestOverride] = (
-    (JsPath \ "zReference").read[String] and
-      (JsPath \ "clock").readNullable[ClockOverride] and
-      (JsPath \ "reportingWindow").readNullable[ReportingWindowOverride]
-  )(TestOverride.apply)
-
-  private val writes: OWrites[TestOverride] = OWrites { value =>
-    Json.obj(
-      "zReference"      -> value.zReference,
-      "clock"           -> value.clock.map(Json.toJson(_)).getOrElse(JsNull),
-      "reportingWindow" -> value.reportingWindow.map(Json.toJson(_)).getOrElse(JsNull)
-    )
-  }
-
-  implicit val format: OFormat[TestOverride] = OFormat(reads, writes)
-}
-
-final case class TestOverrideRequest(
-  clock: Option[ClockOverride],
-  reportingWindow: Option[ReportingWindowOverride]
-)
-
-object TestOverrideRequest {
-  private val reads: Reads[TestOverrideRequest] = (
-    (JsPath \ "clock").readNullable[ClockOverride] and
-      (JsPath \ "reportingWindow").readNullable[ReportingWindowOverride]
-  )(TestOverrideRequest.apply)
-    .filter(JsonValidationError("reportingWindow.startDate must be before or equal to reportingWindow.endDate")) {
-      request =>
-        request.reportingWindow.forall(window => !window.startDate.isAfter(window.endDate))
-    }
-
-  private val writes: OWrites[TestOverrideRequest] = OWrites { value =>
-    Json.obj(
-      "clock"           -> value.clock.map(Json.toJson(_)).getOrElse(JsNull),
-      "reportingWindow" -> value.reportingWindow.map(Json.toJson(_)).getOrElse(JsNull)
-    )
-  }
-
-  implicit val format: OFormat[TestOverrideRequest] = OFormat(reads, writes)
+  implicit val reads: Reads[TestOverride] = Json.reads[TestOverride]
 }
