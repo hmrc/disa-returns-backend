@@ -522,24 +522,12 @@ The following test-only routes are available only with that router:
 | `GET` | `/disa-returns-backend/test-only/file-upload/monthly/:filename` | Serves a local monthly CSV or XLSX test file. |
 | `GET` | `/disa-returns-backend/test-only/file-upload/monthly-expired-download` | Simulates an expired Upscan download. |
 
-#### Clock and reporting-window overrides
-
-`disa-returns-submission` owns the test-only clock and reporting-window overrides; backend does not persist or expose
-them. Set, read and clear them through submission's test-only routes:
-
-- `GET /disa-returns-submission/test-only/overrides/:zReference`
-- `PUT /disa-returns-submission/test-only/overrides`
-- `POST /disa-returns-submission/test-only/overrides/delete`
-
-`disa-returns-frontend`'s reporting overrides page calls these routes directly. Run submission with the test-only router
-so they are available.
+Clock and reporting-window overrides are set through `disa-returns-submission`'s test-only routes, so submission must
+also run with the test-only router.
 
 Monthly-period validation uses the Z-reference-scoped `TimeSource` abstraction. With the normal router, `SystemClock`
 returns the current system time in UTC. With the test-only router, `TestOnlySubmissionTimeSource` uses submission's optional
 clock override date at midnight UTC, falling back to the backend `SystemClock` when no clock override is present.
-
-Backend only reads the clock override, using `GET /disa-returns-submission/test-only/overrides/:zReference`. It ignores
-the reporting-window override, because submission applies that itself when it resolves the reporting window.
 
 #### Monthly-return cleanup
 
@@ -600,22 +588,8 @@ The monthly file-upload test endpoint only serves simple `.csv` and `.xlsx` file
 
 #### Override test utilities
 
-The aggregate override routes proxy state maintained by `disa-returns-submission`; backend does not persist override
-state locally. `PUT` is a full replacement, not a patch. `DELETE` clears both the clock and reporting-window override.
-
-```json
-{
-  "clock": { "date": "2026-06-20" },
-  "reportingWindow": {
-    "startDate": "2026-06-19T23:59:00Z",
-    "endDate": "2026-06-20T00:01:00Z"
-  }
-}
-```
-
-Each route returns aggregate JSON containing only `zReference` and nullable `clock` and `reportingWindow` objects.
-For `DELETE`, both override fields are null. Invalid Z-references or malformed replacement bodies return `400`;
-submission failures return `503`.
+The clock and reporting-window override routes belong to `disa-returns-submission`; backend does not persist override
+state. See the submission README for request and response formats.
 
 Monthly file-upload validation tests are maintained in `it/resources/file-upload/monthly` for integration tests and copied to `conf/test-only/file-upload/monthly` for local Bruno/service-manager use. The same filenames exist in both locations.
 
@@ -704,14 +678,11 @@ The `SubmissionTransfer` folder declares a monthly return with validated CSV and
 
 `bruno/TestOnly/ValidationHelpers` contains support requests used by the validation scenarios. They are guarded with the runtime variable `runValidationHelpers`, so they no-op safely if the whole collection runs them directly.
 
-`bruno/TestOnly/Overrides` calls `disa-returns-submission`'s test-only overrides routes directly, using the
-`submissionBaseUrl` and `submissionServicePath` environment variables. It covers aggregate GET, replacement, deletion,
-combined clock/reporting-window payloads, and invalid Z-reference handling. Shared clock setup and cleanup requests
-send every configured monthly-return Z-reference in one bulk request; the combined-field request uses
-`overrideZReference`, `reportingWindowOverrideStart`, and `reportingWindowOverrideEnd`.
+`bruno/TestOnly/Overrides` contains the clock setup and cleanup requests used by the monthly-return scenarios. They
+call `disa-returns-submission` directly, using `submissionBaseUrl` and `submissionServicePath`, and operate on the
+configured monthly-return Z-references. The override endpoints themselves are tested in `disa-returns-submission`.
 
-The backend override Bruno helpers call backend only; backend proxies each scoped operation to submission. They do not
-test the production reporting-window status route.
+The override Bruno helpers do not test the production reporting-window status route.
 
 `validationProcessingPollIntervalMs` is defined in `bruno/environments/Local.bru` and defaults to `1000`. It is used by the processed validation requests in `bruno/MonthlyReturn/Validation`, currently the test-specific `01` to `21` checks. The polling gives the asynchronous monthly return file-upload work-item job time to download, validate, upload to object-store, and update Mongo before Bruno performs the final GET/assertions.
 
