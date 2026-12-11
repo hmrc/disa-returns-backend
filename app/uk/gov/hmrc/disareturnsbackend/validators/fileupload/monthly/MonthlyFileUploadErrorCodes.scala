@@ -74,6 +74,11 @@ object MonthlyFileUploadErrorCodes {
   val LisaClosureReasonRequired                 = "E190"
   val LisaClosureReasonInvalid                  = "E191"
   val LisaClosureReasonInvalidCharacters        = "E192"
+  val TransferOutOutOfRange                     = "E193"
+  val TransferInOutOfRange                      = "E194"
+  val LisaBonusClaimOutOfRange                  = "E195"
+  val CurrentYearTotalSubscriptionsOutOfRange   = "E196"
+  val LisaQualifyingAdditionOutOfRange          = "E197"
 
   val readableNamesByCode: Map[String, String] = Map(
     InvalidRowColumnCount                     -> "InvalidRowColumnCount",
@@ -132,7 +137,12 @@ object MonthlyFileUploadErrorCodes {
     IsaClosureReasonInvalidCharacters         -> "IsaClosureReasonInvalidCharacters",
     LisaClosureReasonRequired                 -> "LisaClosureReasonRequired",
     LisaClosureReasonInvalid                  -> "LisaClosureReasonInvalid",
-    LisaClosureReasonInvalidCharacters        -> "LisaClosureReasonInvalidCharacters"
+    LisaClosureReasonInvalidCharacters        -> "LisaClosureReasonInvalidCharacters",
+    TransferOutOutOfRange                     -> "TransferOutOutOfRange",
+    TransferInOutOfRange                      -> "TransferInOutOfRange",
+    LisaBonusClaimOutOfRange                  -> "LisaBonusClaimOutOfRange",
+    CurrentYearTotalSubscriptionsOutOfRange   -> "CurrentYearTotalSubscriptionsOutOfRange",
+    LisaQualifyingAdditionOutOfRange          -> "LisaQualifyingAdditionOutOfRange"
   )
 
   def readableName(code: String): String =

@@ -22,7 +22,9 @@ import uk.gov.hmrc.disareturnsbackend.validators.fileupload.FileUploadRow
 
 class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
 
-  private val context = MonthlyReturnFileUploadValidationContext("2026-27", 5)
+  private val context   = MonthlyReturnFileUploadValidationContext("2026-27", 5)
+  private val maxAmount = "99999999999999.98"
+  private val overMax   = "99999999999999.99"
 
   "FileUpload column validators" - {
 
@@ -236,6 +238,43 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
       )
     }
 
+    "must reject non-LISA amounts outside the allowed range" in {
+      assertNonNegativeRange(
+        TransferInValidator,
+        TransferInValidator.header,
+        TransferInInvalidCharacters,
+        TransferInOutOfRange
+      )
+      assertNonNegativeRange(
+        TransferOutValidator,
+        TransferOutValidator.header,
+        TransferOutInvalidCharacters,
+        TransferOutOutOfRange
+      )
+      assertNonNegativeRange(
+        CurrentYearSubscriptionsValidator,
+        CurrentYearSubscriptionsValidator.header,
+        CurrentYearSubscriptionsInvalidCharacters,
+        CurrentYearTotalSubscriptionsOutOfRange
+      )
+    }
+
+    "must allow negative LISA bonus claims within the allowed range" in
+      assertSignedRange(
+        LisaBonusClaimValidator,
+        LisaBonusClaimValidator.header,
+        LisaBonusClaimInvalidCharacters,
+        LisaBonusClaimOutOfRange
+      )
+
+    "must allow negative LISA qualifying additions within the allowed range" in
+      assertSignedRange(
+        LisaQualifyingAdditionValidator,
+        LisaQualifyingAdditionValidator.header,
+        LisaQualifyingAdditionInvalidCharacters,
+        LisaQualifyingAdditionOutOfRange
+      )
+
     "must validate last subscription reporting period" in {
       LastSubscriptionEventDateValidator.validate(
         row(LastSubscriptionEventDateValidator.header -> ""),
@@ -346,6 +385,37 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
     validator.validate(row(header -> "£5"), context) mustBe Seq(formatCode)
     validator.validate(row(header -> "5.75"), context) mustBe empty
     validator.validate(row(header -> "£5.75"), context) mustBe empty
+  }
+
+  private def assertNonNegativeRange(
+    validator: MonthlyFileUploadColumnValidator,
+    header: String,
+    invalidCharactersCode: String,
+    outOfRangeCode: String
+  ): Unit = {
+    validator.validate(row(header -> "0.00"), context) mustBe empty
+    validator.validate(row(header -> maxAmount), context) mustBe empty
+    validator.validate(row(header -> s"£$maxAmount"), context) mustBe empty
+    validator.validate(row(header -> overMax), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> "100000000000000.00"), context) mustBe Seq(outOfRangeCode)
+    // Only Lisa is allowed to have negative values!
+    validator.validate(row(header -> "-1.00"), context) mustBe Seq(invalidCharactersCode)
+  }
+
+  private def assertSignedRange(
+    validator: MonthlyFileUploadColumnValidator,
+    header: String,
+    invalidCharactersCode: String,
+    outOfRangeCode: String
+  ): Unit = {
+    validator.validate(row(header -> maxAmount), context) mustBe empty
+    validator.validate(row(header -> s"-$maxAmount"), context) mustBe empty
+    validator.validate(row(header -> "-10.00"), context) mustBe empty
+    validator.validate(row(header -> "-£10.00"), context) mustBe empty
+    validator.validate(row(header -> overMax), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> s"-$overMax"), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> "--10.00"), context) mustBe Seq(invalidCharactersCode)
+    validator.validate(row(header -> "£-10.00"), context) mustBe Seq(invalidCharactersCode)
   }
 
   private def row(overrides: (String, String)*): FileUploadRow =
