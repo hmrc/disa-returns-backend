@@ -16,10 +16,8 @@
 
 package uk.gov.hmrc.disareturnsbackend.testOnly.connectors
 
-import play.api.libs.json.Json
-import play.api.libs.ws.writeableOf_JsValue
 import uk.gov.hmrc.disareturnsbackend.config.AppConfig
-import uk.gov.hmrc.disareturnsbackend.testOnly.models.{TestOverride, TestOverrideRequest}
+import uk.gov.hmrc.disareturnsbackend.testOnly.models.TestOverride
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps}
@@ -37,17 +35,4 @@ class TestOnlyReturnsSubmissionConnector @Inject() (
 
   def getOverrides(zReference: String)(implicit hc: HeaderCarrier): Future[TestOverride] =
     httpClient.get(url"$overridesBaseUrl/$zReference").execute[TestOverride]
-
-  def setOverrides(zReference: String, request: TestOverrideRequest)(implicit hc: HeaderCarrier): Future[TestOverride] =
-    httpClient
-      .put(url"$overridesBaseUrl")
-      .withBody(Json.obj("zReferences" -> Seq(zReference)) ++ Json.toJsObject(request))
-      .execute[Unit]
-      .flatMap(_ => getOverrides(zReference))
-
-  def deleteOverrides(zReference: String)(implicit hc: HeaderCarrier): Future[Unit] =
-    httpClient
-      .post(url"$overridesBaseUrl/delete")
-      .withBody(Json.obj("zReferences" -> Seq(zReference)))
-      .execute[Unit]
 }

@@ -1,0 +1,50 @@
+meta {
+  name: 04-204-set-clock-inside-declaration-period
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{submissionBaseUrl}}{{submissionServicePath}}/test-only/overrides
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "zReferences": [],
+    "clock": { "date": "{{declarationPeriodDate}}" },
+    "reportingWindow": null
+  }
+}
+
+assert {
+  res.status: eq 204
+}
+
+script:pre-request {
+  const zReferenceVariableNames = bru.getVar("runValidationHelpers") === "true"
+    ? ["callbackZReference"]
+    : [
+        "zReference",
+        "nilZReference",
+        "missingZReference",
+        "declarationZReference",
+        "declarationMissingZReference",
+        "submissionDeclaredZReference",
+        "outsidePeriodZReference",
+        "deleteZReference",
+        "callbackZReference"
+      ];
+  const zReferences = zReferenceVariableNames.map(name => bru.getVar(name) || bru.getEnvVar(name));
+
+  req.setBody({
+    zReferences,
+    clock: { date: bru.getEnvVar("declarationPeriodDate") },
+    reportingWindow: null
+  });
+}
