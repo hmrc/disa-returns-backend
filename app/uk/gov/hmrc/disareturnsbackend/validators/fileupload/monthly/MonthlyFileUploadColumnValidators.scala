@@ -18,6 +18,7 @@ package uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly
 
 import scala.math.BigDecimal
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.FileUploadRow
+import uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly.CurrentYearSubscriptionsValidator.{maxAmount, signedMoney}
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly.MonthlyFileUploadErrorCodes.*
 
 import java.time.format.DateTimeFormatter
@@ -55,7 +56,7 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected val lisaClosureReasons: Set[String] =
     isaClosureReasons ++ Set("TRANSFERRED_IN_FULL", "ALL_FUNDS_WITHDRAWN")
 
-  private val MaxAmount: BigDecimal = BigDecimal("99999999999999.98")
+  val maxAmount: BigDecimal = BigDecimal("99999999999999.98")
 
   protected final case class MoneyRule(
     allowedCharacters: Regex,
@@ -64,12 +65,8 @@ trait MonthlyFileUploadColumnValidationSupport {
     max: BigDecimal
   )
 
-  protected val nonNegativeMoney: MoneyRule =
-    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, BigDecimal(0), MaxAmount)
-
-  // Only lisaQualifyingAddition and lisaBonusClaim can have negative values
-  protected val signedMoney: MoneyRule =
-    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, -MaxAmount, MaxAmount)
+  protected def signedMoney(min: BigDecimal, max: BigDecimal): MoneyRule =
+    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, min, max)
 
   protected def value(row: FileUploadRow, header: String): String =
     row.valuesByHeader.getOrElse(header, "").trim
@@ -171,7 +168,7 @@ object CurrentYearSubscriptionsValidator
     val money = value(row, header)
 
     presentErrors(required(money, requiredCode)) ++
-      moneyErrors(money, nonNegativeMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(BigDecimal(0), maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -336,7 +333,7 @@ object LisaBonusClaimValidator extends MonthlyFileUploadColumnValidator with Mon
     val money   = value(row, header)
 
     presentErrors(Option.when(isaType == "LISA" && money.isEmpty)(requiredCode)) ++
-      moneyErrors(money, signedMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(-maxAmount, maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -380,7 +377,7 @@ object LisaQualifyingAdditionValidator
     val money   = value(row, header)
 
     presentErrors(Option.when(isaType == "LISA" && money.isEmpty)(requiredCode)) ++
-      moneyErrors(money, signedMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(-maxAmount, maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -505,7 +502,7 @@ object TransferInValidator extends MonthlyFileUploadColumnValidator with Monthly
     val money = value(row, header)
 
     presentErrors(required(money, requiredCode)) ++
-      moneyErrors(money, nonNegativeMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(BigDecimal(0), maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -520,6 +517,6 @@ object TransferOutValidator extends MonthlyFileUploadColumnValidator with Monthl
     val money = value(row, header)
 
     presentErrors(required(money, requiredCode)) ++
-      moneyErrors(money, nonNegativeMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(BigDecimal(0), maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
