@@ -32,17 +32,16 @@ trait MonthlyFileUploadColumnValidator {
 
 trait MonthlyFileUploadColumnValidationSupport {
 
-  protected val moneyPattern: Regex                          = raw"^£?\d+(\.\d{2})$$".r
+  protected val moneyPattern: Regex                          = raw"^£?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})$$".r
+  protected val moneyAllowedCharactersPattern: Regex         = raw"^£?[0-9.,]+$$".r
   protected val nameAllowedCharactersPattern: Regex          = raw"^[A-Za-z '’\-]+$$".r
   protected val ninoAllowedCharactersPattern: Regex          = raw"^[A-Za-z0-9 ]+$$".r
   protected val dateAllowedCharactersPattern: Regex          = raw"^[0-9\-]+$$".r
-  protected val moneyAllowedCharactersPattern: Regex         = raw"^£?[0-9.]+$$".r
   protected val closureReasonAllowedCharactersPattern: Regex = raw"^[A-Z_]+$$".r
   protected val dateFormatter: DateTimeFormatter             = DateTimeFormatter.ISO_LOCAL_DATE
 
-  // lisaBonusClaim and lisaQualifyingAddition can be negative
-  protected val signedMoneyAllowedCharactersPattern: Regex = raw"^-?£?[0-9.]+$$".r
-  protected val signedMoneyPattern: Regex                  = raw"^-?£?\d+(\.\d{2})$$".r
+  protected val signedMoneyAllowedCharactersPattern: Regex = raw"^(-£|£-|-|£)?[0-9.,]+$$".r
+  protected val signedMoneyPattern: Regex                  = raw"^(-£|£-|-|£)?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})$$".r
 
   protected val isaTypes: Set[String] =
     Set("CASH", "STOCKS_AND_SHARES", "INNOVATIVE_FINANCE", "LISA")
@@ -66,7 +65,7 @@ trait MonthlyFileUploadColumnValidationSupport {
   )
 
   protected val nonNegativeMoney: MoneyRule =
-    MoneyRule(moneyAllowedCharactersPattern, moneyPattern, BigDecimal(0), MaxAmount)
+    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, BigDecimal(0), MaxAmount)
 
   // Only lisaQualifyingAddition and lisaBonusClaim can have negative values
   protected val signedMoney: MoneyRule =
@@ -109,7 +108,7 @@ trait MonthlyFileUploadColumnValidationSupport {
     )
 
   private def isOutOfRange(value: String, rule: MoneyRule): Boolean = {
-    val amount = BigDecimal(value.replace("£", ""))
+    val amount = BigDecimal(value.replace("£", "").replace(",", ""))
     amount < rule.min || amount > rule.max
   }
 
