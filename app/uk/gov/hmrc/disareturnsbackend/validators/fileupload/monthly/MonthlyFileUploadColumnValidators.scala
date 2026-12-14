@@ -35,7 +35,7 @@ trait MonthlyFileUploadColumnValidationSupport {
 
   protected val moneyPattern: Regex                          = raw"^£?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})$$".r
   protected val moneyAllowedCharactersPattern: Regex         = raw"^£?[0-9.,]+$$".r
-  protected val nameAllowedCharactersPattern: Regex          = raw"^[A-Za-z '-]{1,99}$$".r
+  protected val nameAllowedCharactersPattern: Regex          = raw"^([A-Za-z '-])+$$".r
   protected val ninoAllowedCharactersPattern: Regex          = raw"^[A-Za-z0-9 ]+$$".r
   protected val dateAllowedCharactersPattern: Regex          = raw"^[0-9\-]+$$".r
   protected val closureReasonAllowedCharactersPattern: Regex = raw"^[A-Z_]+$$".r

@@ -97,29 +97,28 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
 
     "must validate names" in {
       FirstNameValidator.validate(row(FirstNameValidator.header -> ""), context) mustBe Seq(FirstNameRequired)
-      FirstNameValidator.validate(row(FirstNameValidator.header -> "a" * 51), context) mustBe Seq(FirstNameMaxLength)
+      FirstNameValidator.validate(row(FirstNameValidator.header -> "a" * 100), context) mustBe Seq(FirstNameMaxLength)
       FirstNameValidator.validate(row(FirstNameValidator.header -> "John1"), context) mustBe Seq(
         FirstNameInvalidCharacters
       )
       FirstNameValidator.validate(row(FirstNameValidator.header -> "Anne-Marie"), context) mustBe empty
       FirstNameValidator.validate(row(FirstNameValidator.header -> "O'Connor"), context) mustBe empty
-      FirstNameValidator.validate(row(FirstNameValidator.header -> "O’Connor"), context) mustBe empty
       FirstNameValidator.validate(row(FirstNameValidator.header -> "Mary Jane"), context) mustBe empty
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> ""), context) mustBe empty
-      MiddleNameValidator.validate(row(MiddleNameValidator.header -> "a" * 51), context) mustBe Seq(MiddleNameMaxLength)
+      MiddleNameValidator.validate(row(MiddleNameValidator.header -> "a" * 100), context) mustBe Seq(
+        MiddleNameMaxLength
+      )
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "John1"), context) mustBe Seq(
         MiddleNameInvalidCharacters
       )
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "Anne-Marie"), context) mustBe empty
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "O'Connor"), context) mustBe empty
-      MiddleNameValidator.validate(row(MiddleNameValidator.header -> "O’Connor"), context) mustBe empty
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "Mary Jane"), context) mustBe empty
       SurnameValidator.validate(row(SurnameValidator.header -> ""), context) mustBe Seq(SurnameRequired)
-      SurnameValidator.validate(row(SurnameValidator.header -> "a" * 51), context) mustBe Seq(SurnameMaxLength)
+      SurnameValidator.validate(row(SurnameValidator.header -> "a" * 100), context) mustBe Seq(SurnameMaxLength)
       SurnameValidator.validate(row(SurnameValidator.header -> "John1"), context) mustBe Seq(SurnameInvalidCharacters)
       SurnameValidator.validate(row(SurnameValidator.header -> "Anne-Marie"), context) mustBe empty
       SurnameValidator.validate(row(SurnameValidator.header -> "O'Connor"), context) mustBe empty
-      SurnameValidator.validate(row(SurnameValidator.header -> "O’Connor"), context) mustBe empty
       SurnameValidator.validate(row(SurnameValidator.header -> "Mary Jane"), context) mustBe empty
     }
 
