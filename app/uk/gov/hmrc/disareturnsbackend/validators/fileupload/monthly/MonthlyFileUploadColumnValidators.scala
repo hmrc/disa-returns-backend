@@ -35,7 +35,7 @@ trait MonthlyFileUploadColumnValidationSupport {
 
   protected val moneyPattern: Regex                          = raw"^£?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})$$".r
   protected val moneyAllowedCharactersPattern: Regex         = raw"^£?[0-9.,]+$$".r
-  protected val nameAllowedCharactersPattern: Regex          = raw"^[A-Za-z '’\-]+$$".r
+  protected val nameAllowedCharactersPattern: Regex          = raw"^[A-Za-z '-]{1,99}$$".r
   protected val ninoAllowedCharactersPattern: Regex          = raw"^[A-Za-z0-9 ]+$$".r
   protected val dateAllowedCharactersPattern: Regex          = raw"^[0-9\-]+$$".r
   protected val closureReasonAllowedCharactersPattern: Regex = raw"^[A-Z_]+$$".r
@@ -205,7 +205,7 @@ object FirstNameValidator extends MonthlyFileUploadColumnValidator with MonthlyF
 
     presentErrors(
       required(firstName, requiredCode),
-      maxLength(firstName, 50, maxLengthCode),
+      maxLength(firstName, 99, maxLengthCode),
       invalidCharacters(firstName, nameAllowedCharactersPattern, invalidCharactersCode)
     )
   }
@@ -405,7 +405,7 @@ object MiddleNameValidator extends MonthlyFileUploadColumnValidator with Monthly
 
   override def validate(row: FileUploadRow, context: MonthlyReturnFileUploadValidationContext): Seq[String] =
     presentErrors(
-      maxLength(value(row, header), 50, maxLengthCode),
+      maxLength(value(row, header), 99, maxLengthCode),
       invalidCharacters(value(row, header), nameAllowedCharactersPattern, invalidCharactersCode)
     )
 }
@@ -485,7 +485,7 @@ object SurnameValidator extends MonthlyFileUploadColumnValidator with MonthlyFil
 
     presentErrors(
       required(surname, requiredCode),
-      maxLength(surname, 50, maxLengthCode),
+      maxLength(surname, 99, maxLengthCode),
       invalidCharacters(surname, nameAllowedCharactersPattern, invalidCharactersCode)
     )
   }
