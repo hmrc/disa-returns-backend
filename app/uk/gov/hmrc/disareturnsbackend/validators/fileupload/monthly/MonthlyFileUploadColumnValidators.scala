@@ -35,6 +35,7 @@ trait MonthlyFileUploadColumnValidationSupport {
 
   protected val moneyPattern: Regex                          = raw"^£?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})$$".r
   protected val moneyAllowedCharactersPattern: Regex         = raw"^£?[0-9.,]+$$".r
+  protected val accountNUmberAllowedCharacter: Regex         = raw"^[A-Za-z0-9 /:-]+$$".r
   protected val nameAllowedCharactersPattern: Regex          = raw"^([A-Za-z '-])+$$".r
   protected val ninoAllowedCharactersPattern: Regex          = raw"^[A-Za-z0-9 ]+$$".r
   protected val dateAllowedCharactersPattern: Regex          = raw"^[0-9\-]+$$".r
@@ -120,13 +121,15 @@ object AccountNumberValidator extends MonthlyFileUploadColumnValidator with Mont
   val header                = "Account Number"
   val requiredCode: String  = AccountNumberRequired
   val maxLengthCode: String = AccountNumberMaxLength
+  val invalidCharactersCode: String = FirstNameInvalidCharacters
 
   override def validate(row: FileUploadRow, context: MonthlyReturnFileUploadValidationContext): Seq[String] = {
     val accountNumber = value(row, header)
-
+    
     presentErrors(
       required(accountNumber, requiredCode),
-      maxLength(accountNumber, 20, maxLengthCode)
+      maxLength(accountNumber, 20, maxLengthCode),
+      invalidCharacters(accountNumber, accountNUmberAllowedCharacter, AccountNumberInvalidCharacters)
     )
   }
 }

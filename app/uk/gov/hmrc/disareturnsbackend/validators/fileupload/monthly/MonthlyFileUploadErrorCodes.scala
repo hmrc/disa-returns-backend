@@ -20,6 +20,7 @@ object MonthlyFileUploadErrorCodes {
   val InvalidRowColumnCount                     = "E001"
   val AccountNumberRequired                     = "E010"
   val AccountNumberMaxLength                    = "E011"
+  val AccountNumberInvalidCharacters            = "E012"
   val NationalInsuranceRequired                 = "E020"
   val NationalInsuranceFormat                   = "E021"
   val NationalInsuranceInvalidCharacters        = "E022"
@@ -84,6 +85,7 @@ object MonthlyFileUploadErrorCodes {
     InvalidRowColumnCount                     -> "InvalidRowColumnCount",
     AccountNumberRequired                     -> "AccountNumberRequired",
     AccountNumberMaxLength                    -> "AccountNumberMaxLength",
+    AccountNumberInvalidCharacters            -> "AccountNumberInvalidCharacters",
     NationalInsuranceRequired                 -> "NationalInsuranceRequired",
     NationalInsuranceFormat                   -> "NationalInsuranceFormat",
     NationalInsuranceInvalidCharacters        -> "NationalInsuranceInvalidCharacters",

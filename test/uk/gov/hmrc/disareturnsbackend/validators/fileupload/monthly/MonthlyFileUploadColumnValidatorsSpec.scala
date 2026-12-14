@@ -50,6 +50,12 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
       AccountNumberValidator.validate(row(AccountNumberValidator.header -> "a" * 21), context) mustBe Seq(
         AccountNumberMaxLength
       )
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234567890"), context) mustBe empty
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234/5678-90"), context) mustBe empty
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234:5678 90"), context) mustBe empty
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234@5678"), context) mustBe Seq(
+        AccountNumberInvalidCharacters
+      )
       AccountNumberValidator.validate(row(), context) mustBe empty
     }
 
