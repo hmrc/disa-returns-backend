@@ -204,7 +204,7 @@ class MonthlyReturnService @Inject() (
           }
 
         case _ =>
-          returnsSubmissionConnector.isReportingWindowOpen(zReference).flatMap {
+          returnsSubmissionConnector.getReportingStatus(zReference).map(_.reportingWindowOpen).flatMap {
             case false =>
               logger.warn(
                 s"[MonthlyReturnService][declare] Declaration period is closed for zReference [$zReference], taxYear [$taxYear], month [$month]"

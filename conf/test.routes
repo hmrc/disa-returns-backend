@@ -1,6 +1,3 @@
-GET        /overrides/:zReference                     uk.gov.hmrc.disareturnsbackend.testOnly.controllers.TestOnlyOverridesController.get(zReference: String)
-PUT        /overrides/:zReference                     uk.gov.hmrc.disareturnsbackend.testOnly.controllers.TestOnlyOverridesController.set(zReference: String)
-DELETE     /overrides/:zReference                     uk.gov.hmrc.disareturnsbackend.testOnly.controllers.TestOnlyOverridesController.delete(zReference: String)
 
 DELETE     /monthly-returns/cleanup                    uk.gov.hmrc.disareturnsbackend.testOnly.controllers.TestOnlyMonthlyReturnController.cleanupAll()
 POST       /monthly-returns/cleanup                    uk.gov.hmrc.disareturnsbackend.testOnly.controllers.TestOnlyMonthlyReturnController.cleanup()

@@ -28,11 +28,11 @@ script:pre-request {
   bru.setVar("transferUploads", JSON.stringify(uploads));
 
   for (const [request, label] of [
-    ["TestOnly/Overrides/04-200-set-clock-inside-declaration-period", "clock override"],
+    ["TestOnly/Overrides/04-204-set-clock-inside-declaration-period", "clock override"],
     ["TestOnly/MonthlyReturns/01-204-clear-monthly-returns", "monthly return cleanup"]
   ]) {
     const response = await bru.runRequest(request);
-    const expected = label === "clock override" ? 200 : 204;
+    const expected = 204;
     if (response.status !== expected) {
       throw new Error(`${label} returned ${response.status}, expected ${expected}`);
     }

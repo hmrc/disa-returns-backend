@@ -99,7 +99,7 @@ trait BaseIntegrationSpec
   override protected def beforeEach(): Unit = {
     super.beforeEach()
     stubAuth()
-    stubReturnsSubmissionReportingWindow()
+    stubReturnsSubmissionReportingStatus()
     stubReturnsSubmissionCreateMonthlyReturn()
     stubReturnsSubmissionDeclareMonthlyReturn()
     stubReturnsSubmissionTestOnlyOverrides()
@@ -122,14 +122,6 @@ trait BaseIntegrationSpec
           aResponse().withStatus(OK).withHeader("Content-Type", "application/json").withBody(response.toString())
         )
     )
-    stubFor(
-      put(urlEqualTo("/disa-returns-submission/test-only/overrides"))
-        .willReturn(aResponse().withStatus(NO_CONTENT))
-    )
-    stubFor(
-      post(urlEqualTo("/disa-returns-submission/test-only/overrides/delete"))
-        .willReturn(aResponse().withStatus(NO_CONTENT))
-    )
   }
 
   protected def stubReturnsSubmissionCreateMonthlyReturn(
@@ -146,11 +138,11 @@ trait BaseIntegrationSpec
         )
     )
 
-  protected def stubReturnsSubmissionReportingWindow(open: Boolean = true, status: Int = OK): Unit =
+  protected def stubReturnsSubmissionReportingStatus(open: Boolean = true, status: Int = OK): Unit =
     stubFor(
       com.github.tomakehurst.wiremock.client.WireMock
         .get(
-          urlPathMatching("/disa-returns-submission/reporting-window/status/[^/]+")
+          urlPathMatching("/disa-returns-submission/monthly/[^/]+/reporting-status")
         )
         .willReturn(
           aResponse()
@@ -159,10 +151,14 @@ trait BaseIntegrationSpec
             .withBody(
               Json
                 .obj(
-                  "reportingWindowOpen"  -> open,
-                  "reportingWindowStart" -> "2026-06-06T00:00:00Z",
-                  "reportingWindowEnd"   -> "2026-06-19T23:59:59Z",
-                  "resolvedAt"           -> "2026-06-12T00:00:00Z"
+                  "reportingWindowOpen"   -> open,
+                  "reportingWindowStart"  -> "2026-06-06T00:00:00Z",
+                  "reportingWindowEnd"    -> "2026-06-19T23:59:59Z",
+                  "resolvedAt"            -> "2026-06-12T00:00:00Z",
+                  "taxYear"               -> testTaxYear,
+                  "month"                 -> testMonth,
+                  "obligationClosed"      -> false,
+                  "monthlyReturnDeclared" -> false
                 )
                 .toString()
             )

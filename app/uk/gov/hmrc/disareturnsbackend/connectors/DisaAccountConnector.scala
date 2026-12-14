@@ -24,13 +24,15 @@ import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps, UpstreamErrorResponse}
 
+import java.util.Locale
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class DisaAccountConnector @Inject() (
   httpClient: HttpClientV2,
-  appConfig: AppConfig
+  appConfig: AppConfig,
+  zReferenceValidator: ZReferenceValidator
 )(implicit ec: ExecutionContext) {
 
   def getAgentZReference()(implicit hc: HeaderCarrier): Future[String] =
@@ -42,7 +44,10 @@ class DisaAccountConnector @Inject() (
         response.status match {
           case OK     =>
             val zReference = (response.json \ "zReference").as[String]
-            require(ZReferenceValidator.isValid(zReference), "Invalid ZReference in agent preferences response")
+            require(
+              zReferenceValidator.isValid(zReference.toUpperCase(Locale.ROOT)),
+              "Invalid ZReference in agent preferences response"
+            )
             zReference
           case status =>
             throw UpstreamErrorResponse("Failed to retrieve disa-account agent preferences", status)

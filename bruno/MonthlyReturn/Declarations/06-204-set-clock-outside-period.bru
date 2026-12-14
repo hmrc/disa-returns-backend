@@ -1,0 +1,27 @@
+meta {
+  name: 06-204-set-clock-outside-period
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{submissionBaseUrl}}{{submissionServicePath}}/test-only/overrides
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "zReferences": ["{{outsidePeriodZReference}}"],
+    "clock": { "date": "{{outsideDeclarationPeriodDate}}" },
+    "reportingWindow": null
+  }
+}
+
+assert {
+  res.status: eq 204
+}

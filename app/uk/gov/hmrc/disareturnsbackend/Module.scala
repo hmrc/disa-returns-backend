@@ -26,6 +26,7 @@ import uk.gov.hmrc.disareturnsbackend.mappers.{UpscanCallbackMapper, UpscanCallb
 import uk.gov.hmrc.disareturnsbackend.services.*
 import uk.gov.hmrc.disareturnsbackend.testOnly.TestOnlySubmissionTimeSource
 import uk.gov.hmrc.disareturnsbackend.utils.{SystemClock, TimeSource}
+import uk.gov.hmrc.disareturnsbackend.validators.{RegexZReferenceValidator, ZReferenceValidator}
 
 import java.time.{Clock, ZoneOffset}
 
@@ -63,6 +64,7 @@ class Module extends AppModule:
     Seq(
       binding[RequestAuthAndValidationAction].to[RequestAuthAndValidationActionImpl],
       binding[RequestAuthAction].to[RequestAuthAndValidationActionImpl],
+      binding[ZReferenceValidator].to[RegexZReferenceValidator],
       binding[MonthlyReturnWorkItemJob].toSelf,
       binding[MonthlyReturnSubmissionWorkItemJob].toSelf,
       binding[MonthlyReturnCsvConverter].to[MonthlyReturnCsvConverterImpl],

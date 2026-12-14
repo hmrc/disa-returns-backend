@@ -32,7 +32,6 @@ abstract class AgentAuthenticationISpec extends BaseIntegrationSpec {
   )
 
   private val preferencesPath = "/disa-account/agents/preferences"
-  private val reportingPath   = s"$testServicePath/reporting-window/status/$testZReference"
   private val monthlyPath     = s"$testServicePath/monthly/$testZReference/$testTaxYear/$testMonth"
   private val filesPath       = s"$monthlyPath/files"
   private val filePath        = s"$filesPath/$testUploadReference"
@@ -41,7 +40,6 @@ abstract class AgentAuthenticationISpec extends BaseIntegrationSpec {
 
   private case class Endpoint(name: String, request: () => WSResponse)
   private lazy val endpoints = Seq(
-    Endpoint("reporting status", () => get(reportingPath)),
     Endpoint("get monthly return", () => get(monthlyPath)),
     Endpoint("create monthly return", () => postJson(monthlyPath, nilReturnFalseRequest)),
     Endpoint("declare monthly return", () => postJson(s"$monthlyPath/declarations", Json.obj())),
@@ -64,7 +62,6 @@ abstract class AgentAuthenticationISpec extends BaseIntegrationSpec {
 
   s"Agent authentication enabled=$agentAuthenticationEnabled" should {
     "preserve ISA manager access without retrieving preferences" in {
-      get(reportingPath).status                           shouldBe OK
       postJson(monthlyPath, nilReturnFalseRequest).status shouldBe CREATED
       get(monthlyPath).status                             shouldBe OK
       verify(0, getRequestedFor(urlEqualTo(preferencesPath)))
@@ -73,7 +70,6 @@ abstract class AgentAuthenticationISpec extends BaseIntegrationSpec {
     "preserve ISA manager access when both principal enrolments are present" in {
       stubAuth(includeAgentEnrolment = true)
 
-      get(reportingPath).status                           shouldBe OK
       postJson(monthlyPath, nilReturnFalseRequest).status shouldBe CREATED
       get(monthlyPath).status                             shouldBe OK
 
@@ -97,7 +93,7 @@ abstract class AgentAuthenticationISpec extends BaseIntegrationSpec {
         }
       }
     } else {
-      "allow an agent with an active agent principal enrolment and no DISA principal enrolment through reporting status and the monthly return lifecycle" in {
+      "allow an agent with an active agent principal enrolment and no DISA principal enrolment through the monthly return lifecycle" in {
         stubAuth(affinityGroup = "Agent", includeDisaEnrolment = false, includeAgentEnrolment = true)
         stubFor(
           wmGet(urlEqualTo(preferencesPath)).willReturn(
@@ -105,18 +101,17 @@ abstract class AgentAuthenticationISpec extends BaseIntegrationSpec {
           )
         )
 
-        get(s"$testServicePath/reporting-window/status/$lowercaseTestZReference").status shouldBe OK
-        postJson(monthlyPath, nilReturnFalseRequest).status                              shouldBe CREATED
-        get(monthlyPath).status                                                          shouldBe OK
-        postJson(filesPath, fileBody).status                                             shouldBe CREATED
-        get(filePath).status                                                             shouldBe OK
-        putJson(s"$monthlyPath/nilReturn", Json.obj("value" -> false)).status            shouldBe OK
-        delete(filePath).status                                                          shouldBe NO_CONTENT
-        putJson(s"$monthlyPath/nilReturn", Json.obj("value" -> true)).status             shouldBe OK
-        postJson(s"$monthlyPath/declarations", Json.obj()).status                        shouldBe NO_CONTENT
+        postJson(monthlyPath, nilReturnFalseRequest).status                   shouldBe CREATED
+        get(monthlyPath).status                                               shouldBe OK
+        postJson(filesPath, fileBody).status                                  shouldBe CREATED
+        get(filePath).status                                                  shouldBe OK
+        putJson(s"$monthlyPath/nilReturn", Json.obj("value" -> false)).status shouldBe OK
+        delete(filePath).status                                               shouldBe NO_CONTENT
+        putJson(s"$monthlyPath/nilReturn", Json.obj("value" -> true)).status  shouldBe OK
+        postJson(s"$monthlyPath/declarations", Json.obj()).status             shouldBe NO_CONTENT
 
-        verify(9, getRequestedFor(urlEqualTo(preferencesPath)).withHeader("Authorization", equalTo(testBearerToken)))
-        verify(9, postRequestedFor(urlEqualTo("/auth/authorise")))
+        verify(8, getRequestedFor(urlEqualTo(preferencesPath)).withHeader("Authorization", equalTo(testBearerToken)))
+        verify(8, postRequestedFor(urlEqualTo("/auth/authorise")))
       }
 
       endpoints.foreach { endpoint =>
@@ -177,15 +172,13 @@ abstract class AgentAuthenticationISpec extends BaseIntegrationSpec {
         }
       }
 
-      Seq(reportingPath, monthlyPath).foreach { path =>
-        s"return 503 for a preferences connection failure at $path" in {
-          stubAuth(affinityGroup = "Agent", includeDisaEnrolment = false, includeAgentEnrolment = true)
-          stubFor(wmGet(urlEqualTo(preferencesPath)).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)))
+      "return 503 for a preferences connection failure" in {
+        stubAuth(affinityGroup = "Agent", includeDisaEnrolment = false, includeAgentEnrolment = true)
+        stubFor(wmGet(urlEqualTo(preferencesPath)).willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)))
 
-          get(path).status shouldBe SERVICE_UNAVAILABLE
+        get(monthlyPath).status shouldBe SERVICE_UNAVAILABLE
 
-          assertNoProtectedOperation()
-        }
+        assertNoProtectedOperation()
       }
     }
   }

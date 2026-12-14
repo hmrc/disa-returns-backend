@@ -25,7 +25,7 @@ import uk.gov.hmrc.disareturnsbackend.config.AppConfig
 import uk.gov.hmrc.disareturnsbackend.connectors.ReturnsSubmissionConnector.*
 import uk.gov.hmrc.disareturnsbackend.connectors.ReturnsSubmissionConnector.CreateMonthlyReturnSubmissionResult.*
 import uk.gov.hmrc.disareturnsbackend.connectors.ReturnsSubmissionConnector.DeclareMonthlyReturnSubmissionResult.*
-import uk.gov.hmrc.disareturnsbackend.models.CreateMonthlyReturnResponse
+import uk.gov.hmrc.disareturnsbackend.models.{CreateMonthlyReturnResponse, ReportingStatus}
 import uk.gov.hmrc.http.HttpReads.Implicits.readRaw
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.*
@@ -44,16 +44,16 @@ class ReturnsSubmissionConnector @Inject() (
   private implicit val ndjsonBodyWritable: BodyWritable[Source[ByteString, ?]] =
     BodyWritable(SourceBody(_), "application/x-ndjson")
 
-  def isReportingWindowOpen(
+  def getReportingStatus(
     zReference: String
-  )(implicit hc: HeaderCarrier, ec: ExecutionContext): Future[Boolean] =
+  )(implicit hc: HeaderCarrier, ec: ExecutionContext): Future[ReportingStatus] =
     httpClient
-      .get(url"${appConfig.returnsSubmissionService}/disa-returns-submission/reporting-window/status/$zReference")
+      .get(url"${appConfig.returnsSubmissionService}/disa-returns-submission/monthly/$zReference/reporting-status")
       .setHeader(authorizationHeader)
       .execute
       .flatMap { response =>
         response.status match {
-          case OK     => Future.successful((response.json \ "reportingWindowOpen").as[Boolean])
+          case OK     => Future.successful(response.json.as[ReportingStatus])
           case status => Future.failed(UpstreamErrorResponse(response.body, status))
         }
       }

@@ -64,7 +64,9 @@ class RequestAuthAndValidationActionImpl @Inject() (
   authConnector: AuthConnector,
   timeSource: TimeSource,
   appConfig: AppConfig,
-  disaAccountConnector: DisaAccountConnector
+  disaAccountConnector: DisaAccountConnector,
+  zReferenceValidator: ZReferenceValidator,
+  validationHelper: ValidationHelper
 )(implicit
   ec: ExecutionContext
 ) extends RequestAuthAndValidationAction
@@ -93,7 +95,7 @@ class RequestAuthAndValidationActionImpl @Inject() (
       ): Future[Result] =
         authorised(request) { (enrolments, affinityGroup, hc) =>
           implicit val headerCarrier: HeaderCarrier = hc
-          ValidationHelper.validateParams(zReference, taxYear, month) match {
+          validationHelper.validateParams(zReference, taxYear, month) match {
             case Right((validZReference, validTaxYear, validMonth)) =>
               isPreviousMonthlyPeriod(validZReference, validTaxYear, validMonth, checkPeriod).flatMap { periodIsValid =>
                 if (!periodIsValid) {
@@ -129,14 +131,14 @@ class RequestAuthAndValidationActionImpl @Inject() (
       ): Future[Result] =
         authorised(request) { (enrolments, affinityGroup, hc) =>
           implicit val headerCarrier: HeaderCarrier = hc
-          val normalised                            = zReference.trim.toUpperCase
-          if (!ZReferenceValidator.isValid(normalised)) {
-            logger.warn(s"[RequestAuthAndValidationAction] Invalid zReference [$zReference]")
-            Future.successful(BadRequest(Json.obj("message" -> "Invalid field: [zReference]")))
-          } else {
-            authoriseZReference(enrolments, affinityGroup, normalised) {
-              block(ValidatedZReferenceRequest(normalised, request))
-            }
+          zReferenceValidator.normalise(zReference) match {
+            case Some(normalised) =>
+              authoriseZReference(enrolments, affinityGroup, normalised) {
+                block(ValidatedZReferenceRequest(normalised, request))
+              }
+            case None             =>
+              logger.warn(s"[RequestAuthAndValidationAction] Invalid zReference [$zReference]")
+              Future.successful(BadRequest(Json.obj("message" -> "Invalid field: [zReference]")))
           }
         }
     }

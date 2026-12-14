@@ -31,6 +31,7 @@ import uk.gov.hmrc.disareturnsbackend.repositories.*
 import uk.gov.hmrc.disareturnsbackend.services.CreateMonthlyReturnResult.*
 import uk.gov.hmrc.http.HeaderCarrier
 
+import java.time.Instant
 import scala.concurrent.Future
 
 class MonthlyReturnServiceSpec extends SpecBase with BeforeAndAfterEach {
@@ -61,6 +62,18 @@ class MonthlyReturnServiceSpec extends SpecBase with BeforeAndAfterEach {
     lastUpdated = testCreatedOn
   )
 
+  private def reportingStatus(reportingWindowOpen: Boolean): ReportingStatus =
+    ReportingStatus(
+      reportingWindowOpen = reportingWindowOpen,
+      reportingWindowStart = Instant.parse("2026-06-06T00:00:00Z"),
+      reportingWindowEnd = Instant.parse("2026-06-19T23:59:59Z"),
+      resolvedAt = Instant.parse("2026-06-12T00:00:00Z"),
+      taxYear = taxYear,
+      month = month,
+      obligationClosed = false,
+      monthlyReturnDeclared = false
+    )
+
   override protected def beforeEach(): Unit = {
     super.beforeEach()
     reset(mockMonthlyReturnRepository)
@@ -70,8 +83,8 @@ class MonthlyReturnServiceSpec extends SpecBase with BeforeAndAfterEach {
     when(mockAppConfig.monthlyReturnSubmissionEnqueueAttempts).thenReturn(3)
     when(mockReturnsSubmissionConnector.getMonthlyReturn(eqTo(zReference), eqTo(taxYear), eqTo(month))(any(), any()))
       .thenReturn(Future.successful(None))
-    when(mockReturnsSubmissionConnector.isReportingWindowOpen(eqTo(zReference))(any(), any()))
-      .thenReturn(Future.successful(true))
+    when(mockReturnsSubmissionConnector.getReportingStatus(eqTo(zReference))(any(), any()))
+      .thenReturn(Future.successful(reportingStatus(reportingWindowOpen = true)))
   }
 
   "MonthlyReturnService" - {
@@ -399,8 +412,8 @@ class MonthlyReturnServiceSpec extends SpecBase with BeforeAndAfterEach {
       }
 
       "must return OutsideDeclarationPeriod when submission reports that the window is closed" in {
-        when(mockReturnsSubmissionConnector.isReportingWindowOpen(eqTo(zReference))(any(), any()))
-          .thenReturn(Future.successful(false))
+        when(mockReturnsSubmissionConnector.getReportingStatus(eqTo(zReference))(any(), any()))
+          .thenReturn(Future.successful(reportingStatus(reportingWindowOpen = false)))
         when(
           mockReturnsSubmissionConnector.getMonthlyReturn(eqTo(zReference), eqTo(taxYear), eqTo(month))(any(), any())
         )
@@ -421,8 +434,8 @@ class MonthlyReturnServiceSpec extends SpecBase with BeforeAndAfterEach {
         )
         val declaredReturn = Json.obj("declaredOn" -> testCreatedOnString)
         val item           = MonthlyReturnSubmissionWorkItem(zReference, taxYear, month, uploadReference)
-        when(mockReturnsSubmissionConnector.isReportingWindowOpen(eqTo(zReference))(any(), any()))
-          .thenReturn(Future.successful(false))
+        when(mockReturnsSubmissionConnector.getReportingStatus(eqTo(zReference))(any(), any()))
+          .thenReturn(Future.successful(reportingStatus(reportingWindowOpen = false)))
         when(
           mockReturnsSubmissionConnector.getMonthlyReturn(eqTo(zReference), eqTo(taxYear), eqTo(month))(any(), any())
         )
@@ -436,9 +449,9 @@ class MonthlyReturnServiceSpec extends SpecBase with BeforeAndAfterEach {
         verify(mockMonthlyReturnSubmissionWorkItemRepository).enqueue(item)
       }
 
-      "must fail when the reporting window status check fails" in {
+      "must fail when the reporting status check fails" in {
         val exception = new RuntimeException(testMongoDownMessage)
-        when(mockReturnsSubmissionConnector.isReportingWindowOpen(eqTo(zReference))(any(), any()))
+        when(mockReturnsSubmissionConnector.getReportingStatus(eqTo(zReference))(any(), any()))
           .thenReturn(Future.failed(exception))
 
         service.declare(zReference, taxYear, month).failed.futureValue mustBe exception

@@ -21,12 +21,12 @@ import com.github.tomakehurst.wiremock.client.WireMock.*
 import org.scalatest.BeforeAndAfterEach
 import play.api.Application
 import play.api.http.Status.*
-import play.api.libs.json.Json
+import play.api.libs.json.{JsNull, JsObject, Json}
 import uk.gov.hmrc.disareturnsbackend.testOnly.models.*
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.http.test.WireMockSupport
 
-import java.time.LocalDate
+import java.time.{Instant, LocalDate}
 
 class TestOnlyReturnsSubmissionConnectorSpec extends SpecBase with WireMockSupport with BeforeAndAfterEach {
   override lazy val app: Application = applicationBuilder()
@@ -39,53 +39,44 @@ class TestOnlyReturnsSubmissionConnectorSpec extends SpecBase with WireMockSuppo
 
   private val connector                  = inject[TestOnlyReturnsSubmissionConnector]
   private implicit val hc: HeaderCarrier = HeaderCarrier()
-  private val basePath                   = "/disa-returns-submission/test-only/overrides"
-  private val getPath                    = s"$basePath/$testZReference"
-  private val replacement                = TestOverrideRequest(Some(ClockOverride(LocalDate.parse("2026-06-20"))), None)
-  private val response                   = TestOverride(testZReference, replacement.clock, replacement.reportingWindow)
+  private val getPath                    = s"/disa-returns-submission/test-only/overrides/$testZReference"
 
-  "TestOnlyReturnsSubmissionConnector" - {
-    "must get aggregate overrides" in {
-      stubFor(
-        get(getPath).willReturn(
-          aResponse()
-            .withStatus(OK)
-            .withHeader("Content-Type", "application/json")
-            .withBody(Json.toJson(response).toString())
+  private def stubGetOverrides(body: JsObject): Unit =
+    stubFor(
+      get(getPath).willReturn(
+        aResponse()
+          .withStatus(OK)
+          .withHeader("Content-Type", "application/json")
+          .withBody(body.toString())
+      )
+    )
+
+  "TestOnlyReturnsSubmissionConnector.getOverrides" - {
+    "must read the clock and reporting-window overrides" in {
+      stubGetOverrides(
+        Json.obj(
+          "zReference"      -> testZReference,
+          "clock"           -> Json.obj("date" -> "2026-06-20"),
+          "reportingWindow" -> Json.obj(
+            "startDate" -> "2026-06-19T23:59:00Z",
+            "endDate"   -> "2026-06-20T00:01:00Z"
+          )
         )
       )
 
-      connector.getOverrides(testZReference).futureValue mustBe response
-    }
-
-    "must set overrides in bulk and return the updated aggregate" in {
-      stubFor(put(basePath).willReturn(aResponse().withStatus(NO_CONTENT)))
-      stubFor(
-        get(getPath).willReturn(
-          aResponse()
-            .withStatus(OK)
-            .withHeader("Content-Type", "application/json")
-            .withBody(Json.toJson(response).toString())
+      connector.getOverrides(testZReference).futureValue mustBe TestOverride(
+        testZReference,
+        Some(ClockOverride(LocalDate.parse("2026-06-20"))),
+        Some(
+          ReportingWindowOverride(Instant.parse("2026-06-19T23:59:00Z"), Instant.parse("2026-06-20T00:01:00Z"))
         )
       )
-
-      connector.setOverrides(testZReference, replacement).futureValue mustBe response
-
-      val expectedBody = Json.obj("zReferences" -> Seq(testZReference)) ++ Json.toJsObject(replacement)
-      verify(putRequestedFor(urlEqualTo(basePath)).withRequestBody(equalToJson(expectedBody.toString())))
-      verify(getRequestedFor(urlEqualTo(getPath)))
     }
 
-    "must delete overrides in bulk" in {
-      stubFor(post(s"$basePath/delete").willReturn(aResponse().withStatus(NO_CONTENT)))
+    "must read null overrides as absent" in {
+      stubGetOverrides(Json.obj("zReference" -> testZReference, "clock" -> JsNull, "reportingWindow" -> JsNull))
 
-      connector.deleteOverrides(testZReference).futureValue mustBe (())
-
-      verify(
-        postRequestedFor(urlEqualTo(s"$basePath/delete"))
-          .withRequestBody(equalToJson(Json.obj("zReferences" -> Seq(testZReference)).toString()))
-      )
-      verify(0, getRequestedFor(urlEqualTo(getPath)))
+      connector.getOverrides(testZReference).futureValue mustBe TestOverride(testZReference, None, None)
     }
 
     "must fail for an unexpected submission response" in {
