@@ -25,10 +25,10 @@ assert {
 }
 
 script:pre-request {
-  const clockResponse = await bru.runRequest("TestOnly/Overrides/03-200-clear-overrides");
+  const clockResponse = await bru.runRequest("TestOnly/Overrides/03-204-clear-overrides");
   
-  if (clockResponse.status !== 200) {
-    throw new Error(`Expected clock reset to respond with 200, got ${clockResponse.status}`);
+  if (clockResponse.status !== 204) {
+    throw new Error(`Expected clock reset to respond with 204, got ${clockResponse.status}`);
   }
   
   const response = await bru.runRequest("MonthlyReturn/Declarations/01-204-declare-return");

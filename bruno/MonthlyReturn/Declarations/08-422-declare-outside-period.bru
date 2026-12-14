@@ -21,9 +21,9 @@ script:pre-request {
     throw new Error(`Expected outside-period return setup to respond with 201, got ${response.status}`);
   }
   
-  const clockResponse = await bru.runRequest("MonthlyReturn/Declarations/06-200-set-clock-outside-period");
+  const clockResponse = await bru.runRequest("MonthlyReturn/Declarations/06-204-set-clock-outside-period");
   
-  if (clockResponse.status !== 200) {
-    throw new Error(`Expected outside-period clock setup to respond with 200, got ${clockResponse.status}`);
+  if (clockResponse.status !== 204) {
+    throw new Error(`Expected outside-period clock setup to respond with 204, got ${clockResponse.status}`);
   }
 }

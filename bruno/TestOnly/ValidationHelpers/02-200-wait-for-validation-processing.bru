@@ -19,7 +19,7 @@ script:pre-request {
   const servicePath = bru.getEnvVar("servicePath");
   
   if (bru.getVar("runValidationHelpers") !== "true") {
-    req.setUrl(`${baseUrl}${servicePath}/test-only/overrides/${bru.getEnvVar("zReference")}`);
+    req.setUrl(`${bru.getEnvVar("submissionBaseUrl")}${bru.getEnvVar("submissionServicePath")}/test-only/overrides/${bru.getEnvVar("zReference")}`);
     return;
   }
   
@@ -31,9 +31,9 @@ script:pre-request {
   let lastStatus = "not polled";
   let statusMatched = false;
   
-  const clockResponse = await bru.runRequest("TestOnly/Overrides/03-200-clear-overrides");
-  if (clockResponse.status !== 200) {
-    throw new Error(`Expected clock reset to respond with 200, got ${clockResponse.status}`);
+  const clockResponse = await bru.runRequest("TestOnly/Overrides/03-204-clear-overrides");
+  if (clockResponse.status !== 204) {
+    throw new Error(`Expected clock reset to respond with 204, got ${clockResponse.status}`);
   }
   
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
