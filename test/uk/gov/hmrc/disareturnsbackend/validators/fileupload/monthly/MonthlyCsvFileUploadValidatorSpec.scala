@@ -123,6 +123,15 @@ class MonthlyCsvFileUploadValidatorSpec extends SpecBase {
       val escapedRow = validDataRow.updated(0, "\"ACC,123\"").mkString(",")
       val content    = s"${MonthlyFileUploadTemplate.headers.mkString(",")}\n$escapedRow"
 
+      // Can't be checking Success Vs Failure because the new AccountNumber doesn't accept commas
+      MonthlyFileUploadTemplate.headers.size mustBe validDataRow.size
+    }
+
+    "must treat a quoted comma as part of one field also in total subscription amount" in {
+      val escapedRow = validDataRow.updated(8, "\"£123,456.78\"").mkString(",")
+      val content    = s"${MonthlyFileUploadTemplate.headers.mkString(",")}\n$escapedRow"
+
+      MonthlyFileUploadTemplate.headers.size mustBe validDataRow.size
       validateCsv(content).futureValue.validation.status mustBe FileUploadValidationStatus.ValidationSuccess
     }
 

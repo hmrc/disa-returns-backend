@@ -118,14 +118,14 @@ trait MonthlyFileUploadColumnValidationSupport {
 }
 
 object AccountNumberValidator extends MonthlyFileUploadColumnValidator with MonthlyFileUploadColumnValidationSupport {
-  val header                = "Account Number"
-  val requiredCode: String  = AccountNumberRequired
-  val maxLengthCode: String = AccountNumberMaxLength
+  val header                        = "Account Number"
+  val requiredCode: String          = AccountNumberRequired
+  val maxLengthCode: String         = AccountNumberMaxLength
   val invalidCharactersCode: String = FirstNameInvalidCharacters
 
   override def validate(row: FileUploadRow, context: MonthlyReturnFileUploadValidationContext): Seq[String] = {
     val accountNumber = value(row, header)
-    
+
     presentErrors(
       required(accountNumber, requiredCode),
       maxLength(accountNumber, 20, maxLengthCode),
