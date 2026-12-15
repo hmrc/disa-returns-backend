@@ -18,6 +18,7 @@ package uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly
 
 import scala.math.BigDecimal
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.FileUploadRow
+import uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly.CurrentYearSubscriptionsValidator.{maxAmount, signedMoney}
 import uk.gov.hmrc.disareturnsbackend.validators.fileupload.monthly.MonthlyFileUploadErrorCodes.*
 
 import java.time.format.DateTimeFormatter
@@ -32,17 +33,17 @@ trait MonthlyFileUploadColumnValidator {
 
 trait MonthlyFileUploadColumnValidationSupport {
 
-  protected val moneyPattern: Regex                          = raw"^£?\d+(\.\d{2})$$".r
-  protected val nameAllowedCharactersPattern: Regex          = raw"^[A-Za-z '’\-]+$$".r
+  protected val moneyPattern: Regex                          = raw"^£?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})$$".r
+  protected val moneyAllowedCharactersPattern: Regex         = raw"^£?[0-9.,]+$$".r
+  protected val accountNUmberAllowedCharacter: Regex         = raw"^[A-Za-z0-9 /:-]+$$".r
+  protected val nameAllowedCharactersPattern: Regex          = raw"^([A-Za-z '-])+$$".r
   protected val ninoAllowedCharactersPattern: Regex          = raw"^[A-Za-z0-9 ]+$$".r
   protected val dateAllowedCharactersPattern: Regex          = raw"^[0-9\-]+$$".r
-  protected val moneyAllowedCharactersPattern: Regex         = raw"^£?[0-9.]+$$".r
   protected val closureReasonAllowedCharactersPattern: Regex = raw"^[A-Z_]+$$".r
   protected val dateFormatter: DateTimeFormatter             = DateTimeFormatter.ISO_LOCAL_DATE
 
-  // lisaBonusClaim and lisaQualifyingAddition can be negative
-  protected val signedMoneyAllowedCharactersPattern: Regex = raw"^-?£?[0-9.]+$$".r
-  protected val signedMoneyPattern: Regex                  = raw"^-?£?\d+(\.\d{2})$$".r
+  protected val signedMoneyAllowedCharactersPattern: Regex = raw"^(-£|£-|-|£)?[0-9.,]+$$".r
+  protected val signedMoneyPattern: Regex                  = raw"^(-£|£-|-|£)?(\d{1,3}(,\d{3})+|\d+)(\.\d{2})$$".r
 
   protected val isaTypes: Set[String] =
     Set("CASH", "STOCKS_AND_SHARES", "INNOVATIVE_FINANCE", "LISA")
@@ -56,7 +57,7 @@ trait MonthlyFileUploadColumnValidationSupport {
   protected val lisaClosureReasons: Set[String] =
     isaClosureReasons ++ Set("TRANSFERRED_IN_FULL", "ALL_FUNDS_WITHDRAWN")
 
-  private val MaxAmount: BigDecimal = BigDecimal("99999999999999.98")
+  val maxAmount: BigDecimal = BigDecimal("99999999999999.98")
 
   protected final case class MoneyRule(
     allowedCharacters: Regex,
@@ -65,12 +66,8 @@ trait MonthlyFileUploadColumnValidationSupport {
     max: BigDecimal
   )
 
-  protected val nonNegativeMoney: MoneyRule =
-    MoneyRule(moneyAllowedCharactersPattern, moneyPattern, BigDecimal(0), MaxAmount)
-
-  // Only lisaQualifyingAddition and lisaBonusClaim can have negative values
-  protected val signedMoney: MoneyRule =
-    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, -MaxAmount, MaxAmount)
+  protected def signedMoney(min: BigDecimal, max: BigDecimal): MoneyRule =
+    MoneyRule(signedMoneyAllowedCharactersPattern, signedMoneyPattern, min, max)
 
   protected def value(row: FileUploadRow, header: String): String =
     row.valuesByHeader.getOrElse(header, "").trim
@@ -109,7 +106,7 @@ trait MonthlyFileUploadColumnValidationSupport {
     )
 
   private def isOutOfRange(value: String, rule: MoneyRule): Boolean = {
-    val amount = BigDecimal(value.replace("£", ""))
+    val amount = BigDecimal(value.replace("£", "").replace(",", ""))
     amount < rule.min || amount > rule.max
   }
 
@@ -121,16 +118,18 @@ trait MonthlyFileUploadColumnValidationSupport {
 }
 
 object AccountNumberValidator extends MonthlyFileUploadColumnValidator with MonthlyFileUploadColumnValidationSupport {
-  val header                = "Account Number"
-  val requiredCode: String  = AccountNumberRequired
-  val maxLengthCode: String = AccountNumberMaxLength
+  val header                        = "Account Number"
+  val requiredCode: String          = AccountNumberRequired
+  val maxLengthCode: String         = AccountNumberMaxLength
+  val invalidCharactersCode: String = FirstNameInvalidCharacters
 
   override def validate(row: FileUploadRow, context: MonthlyReturnFileUploadValidationContext): Seq[String] = {
     val accountNumber = value(row, header)
 
     presentErrors(
       required(accountNumber, requiredCode),
-      maxLength(accountNumber, 20, maxLengthCode)
+      maxLength(accountNumber, 20, maxLengthCode),
+      invalidCharacters(accountNumber, accountNUmberAllowedCharacter, AccountNumberInvalidCharacters)
     )
   }
 }
@@ -172,7 +171,7 @@ object CurrentYearSubscriptionsValidator
     val money = value(row, header)
 
     presentErrors(required(money, requiredCode)) ++
-      moneyErrors(money, nonNegativeMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(BigDecimal(0), maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -209,7 +208,7 @@ object FirstNameValidator extends MonthlyFileUploadColumnValidator with MonthlyF
 
     presentErrors(
       required(firstName, requiredCode),
-      maxLength(firstName, 50, maxLengthCode),
+      maxLength(firstName, 99, maxLengthCode),
       invalidCharacters(firstName, nameAllowedCharactersPattern, invalidCharactersCode)
     )
   }
@@ -337,7 +336,7 @@ object LisaBonusClaimValidator extends MonthlyFileUploadColumnValidator with Mon
     val money   = value(row, header)
 
     presentErrors(Option.when(isaType == "LISA" && money.isEmpty)(requiredCode)) ++
-      moneyErrors(money, signedMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(-maxAmount, maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -381,7 +380,7 @@ object LisaQualifyingAdditionValidator
     val money   = value(row, header)
 
     presentErrors(Option.when(isaType == "LISA" && money.isEmpty)(requiredCode)) ++
-      moneyErrors(money, signedMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(-maxAmount, maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -409,7 +408,7 @@ object MiddleNameValidator extends MonthlyFileUploadColumnValidator with Monthly
 
   override def validate(row: FileUploadRow, context: MonthlyReturnFileUploadValidationContext): Seq[String] =
     presentErrors(
-      maxLength(value(row, header), 50, maxLengthCode),
+      maxLength(value(row, header), 99, maxLengthCode),
       invalidCharacters(value(row, header), nameAllowedCharactersPattern, invalidCharactersCode)
     )
 }
@@ -489,7 +488,7 @@ object SurnameValidator extends MonthlyFileUploadColumnValidator with MonthlyFil
 
     presentErrors(
       required(surname, requiredCode),
-      maxLength(surname, 50, maxLengthCode),
+      maxLength(surname, 99, maxLengthCode),
       invalidCharacters(surname, nameAllowedCharactersPattern, invalidCharactersCode)
     )
   }
@@ -506,7 +505,7 @@ object TransferInValidator extends MonthlyFileUploadColumnValidator with Monthly
     val money = value(row, header)
 
     presentErrors(required(money, requiredCode)) ++
-      moneyErrors(money, nonNegativeMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(BigDecimal(0), maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }
 
@@ -521,6 +520,6 @@ object TransferOutValidator extends MonthlyFileUploadColumnValidator with Monthl
     val money = value(row, header)
 
     presentErrors(required(money, requiredCode)) ++
-      moneyErrors(money, nonNegativeMoney, invalidCharactersCode, moneyFormatCode, outOfRangeCode)
+      moneyErrors(money, signedMoney(BigDecimal(0), maxAmount), invalidCharactersCode, moneyFormatCode, outOfRangeCode)
   }
 }

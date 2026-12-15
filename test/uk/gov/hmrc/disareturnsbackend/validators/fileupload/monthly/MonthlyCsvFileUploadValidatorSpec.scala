@@ -120,9 +120,10 @@ class MonthlyCsvFileUploadValidatorSpec extends SpecBase {
     }
 
     "must treat a quoted comma as part of one field" in {
-      val escapedRow = validDataRow.updated(0, "\"ACC,123\"").mkString(",")
+      val escapedRow = validDataRow.updated(8, "\"£123,456.78\"").mkString(",")
       val content    = s"${MonthlyFileUploadTemplate.headers.mkString(",")}\n$escapedRow"
 
+      MonthlyFileUploadTemplate.headers.size mustBe validDataRow.size
       validateCsv(content).futureValue.validation.status mustBe FileUploadValidationStatus.ValidationSuccess
     }
 
@@ -160,25 +161,4 @@ class MonthlyCsvFileUploadValidatorSpec extends SpecBase {
   private def csv(rows: Seq[Vector[String]], headers: Vector[String] = MonthlyFileUploadTemplate.headers): String =
     (headers.mkString(",") +: rows.map(_.mkString(","))).mkString("\n")
 
-  private val validDataRow: Vector[String] = Vector(
-    "ACC123",
-    "AA123456A",
-    "First",
-    "Middle",
-    "Surname",
-    "1990-01-01",
-    "CASH",
-    "Yes",
-    "10.00",
-    "0.00",
-    "",
-    "2026-05-12",
-    "20.00",
-    "",
-    "",
-    "100.00",
-    "",
-    "",
-    ""
-  )
 }

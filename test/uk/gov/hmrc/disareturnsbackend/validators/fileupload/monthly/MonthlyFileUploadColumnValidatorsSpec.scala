@@ -50,6 +50,12 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
       AccountNumberValidator.validate(row(AccountNumberValidator.header -> "a" * 21), context) mustBe Seq(
         AccountNumberMaxLength
       )
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234567890"), context) mustBe empty
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234/5678-90"), context) mustBe empty
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234:5678 90"), context) mustBe empty
+      AccountNumberValidator.validate(row(AccountNumberValidator.header -> "1234@5678"), context) mustBe Seq(
+        AccountNumberInvalidCharacters
+      )
       AccountNumberValidator.validate(row(), context) mustBe empty
     }
 
@@ -97,29 +103,28 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
 
     "must validate names" in {
       FirstNameValidator.validate(row(FirstNameValidator.header -> ""), context) mustBe Seq(FirstNameRequired)
-      FirstNameValidator.validate(row(FirstNameValidator.header -> "a" * 51), context) mustBe Seq(FirstNameMaxLength)
+      FirstNameValidator.validate(row(FirstNameValidator.header -> "a" * 100), context) mustBe Seq(FirstNameMaxLength)
       FirstNameValidator.validate(row(FirstNameValidator.header -> "John1"), context) mustBe Seq(
         FirstNameInvalidCharacters
       )
       FirstNameValidator.validate(row(FirstNameValidator.header -> "Anne-Marie"), context) mustBe empty
       FirstNameValidator.validate(row(FirstNameValidator.header -> "O'Connor"), context) mustBe empty
-      FirstNameValidator.validate(row(FirstNameValidator.header -> "O’Connor"), context) mustBe empty
       FirstNameValidator.validate(row(FirstNameValidator.header -> "Mary Jane"), context) mustBe empty
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> ""), context) mustBe empty
-      MiddleNameValidator.validate(row(MiddleNameValidator.header -> "a" * 51), context) mustBe Seq(MiddleNameMaxLength)
+      MiddleNameValidator.validate(row(MiddleNameValidator.header -> "a" * 100), context) mustBe Seq(
+        MiddleNameMaxLength
+      )
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "John1"), context) mustBe Seq(
         MiddleNameInvalidCharacters
       )
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "Anne-Marie"), context) mustBe empty
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "O'Connor"), context) mustBe empty
-      MiddleNameValidator.validate(row(MiddleNameValidator.header -> "O’Connor"), context) mustBe empty
       MiddleNameValidator.validate(row(MiddleNameValidator.header -> "Mary Jane"), context) mustBe empty
       SurnameValidator.validate(row(SurnameValidator.header -> ""), context) mustBe Seq(SurnameRequired)
-      SurnameValidator.validate(row(SurnameValidator.header -> "a" * 51), context) mustBe Seq(SurnameMaxLength)
+      SurnameValidator.validate(row(SurnameValidator.header -> "a" * 100), context) mustBe Seq(SurnameMaxLength)
       SurnameValidator.validate(row(SurnameValidator.header -> "John1"), context) mustBe Seq(SurnameInvalidCharacters)
       SurnameValidator.validate(row(SurnameValidator.header -> "Anne-Marie"), context) mustBe empty
       SurnameValidator.validate(row(SurnameValidator.header -> "O'Connor"), context) mustBe empty
-      SurnameValidator.validate(row(SurnameValidator.header -> "O’Connor"), context) mustBe empty
       SurnameValidator.validate(row(SurnameValidator.header -> "Mary Jane"), context) mustBe empty
     }
 
@@ -378,13 +383,15 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
     formatCode: String
   ): Unit = {
     validator.validate(row(header -> "£5A.75"), context) mustBe Seq(invalidCharactersCode)
-    validator.validate(row(header -> "5,75"), context) mustBe Seq(invalidCharactersCode)
+    validator.validate(row(header -> "5,75"), context) mustBe Seq(formatCode)
+    validator.validate(row(header -> "5,75.00"), context) mustBe Seq(formatCode)
     validator.validate(row(header -> "5"), context) mustBe Seq(formatCode)
     validator.validate(row(header -> "5.7"), context) mustBe Seq(formatCode)
     validator.validate(row(header -> "5.777"), context) mustBe Seq(formatCode)
     validator.validate(row(header -> "£5"), context) mustBe Seq(formatCode)
     validator.validate(row(header -> "5.75"), context) mustBe empty
     validator.validate(row(header -> "£5.75"), context) mustBe empty
+    validator.validate(row(header -> "£123,456.78"), context) mustBe empty
   }
 
   private def assertNonNegativeRange(
@@ -396,10 +403,13 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
     validator.validate(row(header -> "0.00"), context) mustBe empty
     validator.validate(row(header -> maxAmount), context) mustBe empty
     validator.validate(row(header -> s"£$maxAmount"), context) mustBe empty
+    validator.validate(row(header -> "£100,000.99"), context) mustBe empty
     validator.validate(row(header -> overMax), context) mustBe Seq(outOfRangeCode)
     validator.validate(row(header -> "100000000000000.00"), context) mustBe Seq(outOfRangeCode)
     // Only Lisa is allowed to have negative values!
-    validator.validate(row(header -> "-1.00"), context) mustBe Seq(invalidCharactersCode)
+    validator.validate(row(header -> "-1.00"), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> "-A1.00"), context) mustBe Seq(invalidCharactersCode)
+    validator.validate(row(header -> s"-£$overMax"), context) mustBe Seq(outOfRangeCode)
   }
 
   private def assertSignedRange(
@@ -412,10 +422,16 @@ class MonthlyFileUploadColumnValidatorsSpec extends SpecBase {
     validator.validate(row(header -> s"-$maxAmount"), context) mustBe empty
     validator.validate(row(header -> "-10.00"), context) mustBe empty
     validator.validate(row(header -> "-£10.00"), context) mustBe empty
+    validator.validate(row(header -> "£-10.00"), context) mustBe empty
+    validator.validate(row(header -> "-£100,000.99"), context) mustBe empty
+    validator.validate(row(header -> "£-100,000.99"), context) mustBe empty
     validator.validate(row(header -> overMax), context) mustBe Seq(outOfRangeCode)
     validator.validate(row(header -> s"-$overMax"), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> s"£-$overMax"), context) mustBe Seq(outOfRangeCode)
+    validator.validate(row(header -> s"-£$overMax"), context) mustBe Seq(outOfRangeCode)
     validator.validate(row(header -> "--10.00"), context) mustBe Seq(invalidCharactersCode)
-    validator.validate(row(header -> "£-10.00"), context) mustBe Seq(invalidCharactersCode)
+    validator.validate(row(header -> "-A10.00"), context) mustBe Seq(invalidCharactersCode)
+    validator.validate(row(header -> "A-10.00"), context) mustBe Seq(invalidCharactersCode)
   }
 
   private def row(overrides: (String, String)*): FileUploadRow =

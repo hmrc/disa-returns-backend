@@ -67,4 +67,26 @@ trait SpecBase
 
     builder
   }
+
+  val validDataRow: Vector[String] = Vector(
+    "ACC123",
+    "AA123456A",
+    "First",
+    "Middle",
+    "Surname",
+    "1990-01-01",
+    "CASH",
+    "Yes",
+    "10.00",
+    "0.00",
+    "",
+    "2026-05-12",
+    "20.00",
+    "",
+    "",
+    "100.00",
+    "",
+    "",
+    ""
+  )
 }
