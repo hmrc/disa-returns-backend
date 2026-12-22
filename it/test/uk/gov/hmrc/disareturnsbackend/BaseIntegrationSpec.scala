@@ -100,6 +100,7 @@ trait BaseIntegrationSpec
     super.beforeEach()
     stubAuth()
     stubReturnsSubmissionReportingStatus()
+    stubReturnsSubmissionGetMonthlyReturn(Json.obj(), NOT_FOUND)
     stubReturnsSubmissionCreateMonthlyReturn()
     stubReturnsSubmissionDeclareMonthlyReturn()
     stubReturnsSubmissionTestOnlyOverrides()
@@ -165,7 +166,7 @@ trait BaseIntegrationSpec
         )
     )
 
-  protected def stubReturnsSubmissionGetMonthlyReturn(body: JsObject): Unit =
+  protected def stubReturnsSubmissionGetMonthlyReturn(body: JsObject, status: Int = OK): Unit =
     stubFor(
       com.github.tomakehurst.wiremock.client.WireMock
         .get(
@@ -173,7 +174,7 @@ trait BaseIntegrationSpec
         )
         .willReturn(
           aResponse()
-            .withStatus(OK)
+            .withStatus(status)
             .withHeader("Content-Type", "application/json")
             .withBody(body.toString())
         )
