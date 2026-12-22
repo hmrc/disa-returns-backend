@@ -19,7 +19,7 @@ package uk.gov.hmrc.disareturnsbackend.utils
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.stubbing.Scenario
 import org.scalatest.Assertions.fail
-import play.api.http.Status.{OK, SERVICE_UNAVAILABLE}
+import play.api.http.Status.{FORBIDDEN, OK, SERVICE_UNAVAILABLE}
 import uk.gov.hmrc.http.test.WireMockSupport
 
 import java.nio.file.{Files, Paths}
@@ -27,6 +27,19 @@ import java.nio.file.{Files, Paths}
 trait UpscanWireMockStubs { self: WireMockSupport =>
 
   private val recoveredState = "recovered"
+
+  protected def stubExpiredUpscanDownload(path: String): String = {
+    stubFor(
+      get(urlEqualTo(path))
+        .willReturn(
+          aResponse()
+            .withStatus(FORBIDDEN)
+            .withHeader("Content-Type", "application/xml")
+            .withBody("<Error><Code>AccessDenied</Code><Message>Request has expired</Message></Error>")
+        )
+    )
+    s"$wireMockUrl$path"
+  }
 
   protected def stubUpscanDownload(path: String, resourcePath: String, contentType: String): String = {
     val bytes = readResourceBytes(resourcePath)

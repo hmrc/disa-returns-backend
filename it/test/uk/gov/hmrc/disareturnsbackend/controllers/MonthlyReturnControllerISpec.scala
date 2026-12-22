@@ -77,6 +77,13 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec {
 
   "GET to monthly return" should {
 
+    "return 503 when the declaration status cannot be retrieved" in {
+      postJson(monthlyPath, nilReturnFalseRequest).status shouldBe CREATED
+      stubReturnsSubmissionGetMonthlyReturn(Json.obj(), INTERNAL_SERVER_ERROR)
+
+      get(monthlyPath).status shouldBe SERVICE_UNAVAILABLE
+    }
+
     "return 200 OK when the MonthlyReturn exists" in {
       val createResult = postJson(monthlyPath, nilReturnFalseRequest)
       val submissionId = (createResult.json \ submissionIdFieldName).as[String]
@@ -109,6 +116,35 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec {
   }
 
   "POST to monthly return" should {
+
+    "restore a missing backend return using the existing submission ID on conflict" in {
+      stubReturnsSubmissionCreateMonthlyReturn(CONFLICT)
+
+      val result = postJson(monthlyPath, nilReturnFalseRequest)
+
+      result.status                                              shouldBe CREATED
+      (result.json \ submissionIdFieldName).as[String]           shouldBe testSubmissionId.toString
+      (get(monthlyPath).json \ submissionIdFieldName).as[String] shouldBe testSubmissionId.toString
+    }
+
+    Seq(UNPROCESSABLE_ENTITY -> UNPROCESSABLE_ENTITY, INTERNAL_SERVER_ERROR -> SERVICE_UNAVAILABLE)
+      .foreach { case (upstreamStatus, expectedStatus) =>
+        s"return $expectedStatus without persisting a return when submission responds with $upstreamStatus" in {
+          stubReturnsSubmissionCreateMonthlyReturn(upstreamStatus)
+
+          postJson(monthlyPath, nilReturnFalseRequest).status shouldBe expectedStatus
+
+          get(monthlyPath).status shouldBe NOT_FOUND
+        }
+      }
+
+    "return 503 without persisting a return when submission returns an invalid ID" in {
+      stubReturnsSubmissionCreateMonthlyReturn(submissionId = "invalid")
+
+      postJson(monthlyPath, nilReturnFalseRequest).status shouldBe SERVICE_UNAVAILABLE
+
+      get(monthlyPath).status shouldBe NOT_FOUND
+    }
 
     "return 201 Created with the resource Location when the MonthlyReturn is created" in {
       val result = postJson(monthlyPath, nilReturnTrueRequest)
@@ -149,6 +185,18 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec {
   }
 
   "PUT to monthly return nilReturn" should {
+
+    "preserve uploads when submission cannot confirm whether the return is declared" in {
+      postJson(monthlyPath, nilReturnFalseRequest).status shouldBe CREATED
+      postJson(filesPath, createFileUploadRequest).status shouldBe CREATED
+      stubReturnsSubmissionGetMonthlyReturn(Json.obj(), INTERNAL_SERVER_ERROR)
+
+      putJson(nilReturnPath, nilReturnValueTrueRequest).status shouldBe SERVICE_UNAVAILABLE
+
+      get(filePath).status                                     shouldBe OK
+      stubReturnsSubmissionGetMonthlyReturn(Json.obj())
+      (get(monthlyPath).json \ nilReturnFieldName).as[Boolean] shouldBe false
+    }
 
     "return 200 OK and remove file uploads when setting nilReturn to true" in {
       val createResult = postJson(monthlyPath, nilReturnFalseRequest)
@@ -316,6 +364,14 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec {
   }
 
   "POST to monthly return files" should {
+
+    "return 400 without creating an upload when the reference is missing" in {
+      postJson(monthlyPath, nilReturnFalseRequest).status shouldBe CREATED
+
+      postJson(filesPath, Json.obj()).status shouldBe BAD_REQUEST
+
+      (get(monthlyPath).json \ fileUploadsFieldName).as[Seq[JsValue]] shouldBe empty
+    }
 
     "return 201 Created with the file Location when the file upload is created" in {
       postJson(monthlyPath, nilReturnFalseRequest)

@@ -141,6 +141,24 @@ class MonthlyReturnFileUploadProcessingISpec
         assertValidFileProcessed(fixture)
     }
 
+    "mark an expired Upscan download without retrying or storing files" in {
+      val path     = "/upscan/monthly/expired"
+      val scenario =
+        FileScenario(testUploadReference, path, testFileName, CSV_MIME_TYPE, stubExpiredUpscanDownload(path))
+
+      createReturnUploadAndSendReadyCallback(scenario)
+
+      eventually {
+        val result = get(s"${scenario.filesPath}/${scenario.reference}")
+        result.status                                                             shouldBe OK
+        (result.json \ statusFieldName).as[String]                                shouldBe upscanExpiredStatusString
+        (result.json \ fileUploadDetailsFieldName \ validationFieldName).toOption shouldBe None
+      }
+      verifyUpscanDownload(path, 1)
+      verifyObjectStorePutNotMade(scenario.reference)
+      verifyObjectStorePutNotMade(scenario.errorsReference)
+    }
+
     "retry transient failures from Upscan and Object Store" in {
       val scenario = createScenario(validFixtures.head, retryUpscanDownload = true)
 
